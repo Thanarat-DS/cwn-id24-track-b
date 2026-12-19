@@ -1,0 +1,6 @@
+2026-12-19T08:19:38Z
+$ modal app list    (row of this run)
+app_id=ap-mRQo55uzdixLt5jOxsKDVV app=hw-24b-hjtve1 state=stopped tasks=0 created_utc=2026-12-19 07:30:27 stopped_utc=2026-12-19 08:17:21
+$ modal container list    (containers of hw-24b-hjtve1)
+0 running
+note: the Modal workspace is shared; apps of other people are not part of this run and are not listed here
