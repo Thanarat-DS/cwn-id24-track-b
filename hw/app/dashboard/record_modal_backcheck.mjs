@@ -95,6 +95,19 @@ await page.goto(MODAL_APPS_URL, { waitUntil: "domcontentloaded", timeout: 20_000
 await see("the list of active apps", () => /Nothing more to load|No (active )?apps|no results/i.test(document.body.innerText));
 if (!process.env.ALLOW_RUNNING && (await page.locator("main, body").first().innerText()).includes(TAG)) problems.push(`${TAG} is still active`);
 await page.waitForTimeout(9_000);
+// The workspace is shared: keep the other members' apps unreadable and leave only our own row clear.
+await page.evaluate((tag) => {
+  const hideOthers = () => {
+    for (const el of document.querySelectorAll("a, li, tr, div")) {
+      const text = el.innerText || "";
+      if (!/\bStopped\b.*\bago\b/s.test(text) || text.includes(tag) || el.parentElement?.closest("[data-other-app]")) continue;
+      el.dataset.otherApp = "1";
+      el.style.setProperty("filter", "blur(9px)", "important");
+    }
+  };
+  new MutationObserver(hideOthers).observe(document, { childList: true, characterData: true, subtree: true });
+  hideOthers();
+}, TAG);
 await page.getByText("Stopped", { exact: true }).first().click({ timeout: 5_000 }).catch(() => problems.push("no Stopped tab"));
 if (!process.env.ALLOW_RUNNING) await see(`${TAG} in the Stopped tab`, (tag) => document.body.innerText.includes(tag), TAG);
 await page.waitForTimeout(7_000);

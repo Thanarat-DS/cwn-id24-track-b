@@ -1,0 +1,18 @@
+{
+  "tag": "hw-24b-hjtve1",
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "method": "lora",
+  "train_seconds": 1767.98,
+  "best_model_checkpoint": "/root/hw/results/train/hf_runs/checkpoint-500",
+  "adapter": {
+    "path": "weights/adapter",
+    "format": "safetensors"
+  },
+  "files": [
+    {
+      "name": "weights/adapter.tar.gz",
+      "sha256": "4bf0dd5882ec7cd719890f7347d56636f345c80d26a09b60c96454633949d034",
+      "bytes": 126139973
+    }
+  ]
+}

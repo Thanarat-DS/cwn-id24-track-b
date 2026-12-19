@@ -1,0 +1,26 @@
+{
+  "tag": "hw-24b-hjtve1",
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "method": "lora",
+  "lora_rank": 16,
+  "lora_alpha": 32,
+  "epochs": 2,
+  "batch_size": 8,
+  "gradient_accumulation_steps": 4,
+  "effective_batch_size": 32,
+  "learning_rate": 0.0002,
+  "scheduler": "cosine",
+  "warmup_ratio": 0.03,
+  "max_seq_len": 640,
+  "seed": 3087661545,
+  "gpus": 1,
+  "train_samples": 8000,
+  "val_samples": 800,
+  "dropped_oversize": {
+    "train": 0,
+    "validation": 0
+  },
+  "train_seconds": 1767.98,
+  "max_minutes": 52.0,
+  "selected_checkpoint": "/root/hw/results/train/hf_runs/checkpoint-500"
+}

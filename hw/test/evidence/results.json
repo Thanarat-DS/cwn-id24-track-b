@@ -1,7 +1,7 @@
 {
  "base_url": "http://127.0.0.1:3431",
- "started_utc": "2026-12-19T03:18:15.998Z",
- "finished_utc": "2026-12-19T03:36:24.596Z",
+ "started_utc": "2026-12-19T10:34:45.896Z",
+ "finished_utc": "2026-12-19T10:52:22.266Z",
  "browser": "chromium 160.0.8195.19",
  "bug_mode": false,
  "total": 82,
@@ -19,9 +19,9 @@
    "expected": "health ตอบ ok · ทุกหน้ามีป้ายเครื่อง mode=mock commit และเวลา UTC",
    "ok": true,
    "actual": "health ตอบ ok · ทุกหน้ามีป้ายเครื่อง mode=mock commit และเวลา UTC",
-   "ms": 5466,
+   "ms": 5964,
    "gif": "TC-SYS-1.gif",
-   "gifBytes": 859761
+   "gifBytes": 757146
   },
   {
    "id": "TC-SYS-2",
@@ -33,9 +33,9 @@
    "expected": "ทั้ง 4 รายการยังเป็น QUEUED และ seq ว่าง",
    "ok": true,
    "actual": "ทั้ง 4 รายการยังเป็น QUEUED และ seq ว่าง",
-   "ms": 7176,
+   "ms": 7202,
    "gif": "TC-SYS-2.gif",
-   "gifBytes": 1396212
+   "gifBytes": 1407695
   },
   {
    "id": "TC-AUTH-1",
@@ -47,9 +47,9 @@
    "expected": "staff ไป /submit · reviewer1 ไป /results · admin1 ไป /telemetry",
    "ok": true,
    "actual": "staff ไป /submit · reviewer1 ไป /results · admin1 ไป /telemetry",
-   "ms": 2969,
+   "ms": 2919,
    "gif": "TC-AUTH-1.gif",
-   "gifBytes": 858642
+   "gifBytes": 837378
   },
   {
    "id": "TC-AUTH-2",
@@ -61,9 +61,9 @@
    "expected": "แสดง login-error · ยังอยู่หน้า /login",
    "ok": true,
    "actual": "login-error: ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
-   "ms": 645,
+   "ms": 571,
    "gif": "TC-AUTH-2.gif",
-   "gifBytes": 299483
+   "gifBytes": 334838
   },
   {
    "id": "TC-SEC-1",
@@ -75,9 +75,9 @@
    "expected": "ไม่มีกุญแจหรือกุญแจผิดถูกปฏิเสธ · cookie มี HttpOnly และ SameSite=Lax",
    "ok": true,
    "actual": "HTTP 403 และ 403 · HttpOnly SameSite=Lax",
-   "ms": 548,
+   "ms": 431,
    "gif": "TC-SEC-1.gif",
-   "gifBytes": 475601
+   "gifBytes": 503656
   },
   {
    "id": "TC-G1-1",
@@ -89,9 +89,9 @@
    "expected": "ปุ่มส่งกดไม่ได้ · API ตอบ 400 · ไม่มีรายการเพิ่ม",
    "ok": true,
    "actual": "ปุ่มส่งกดไม่ได้ · API ตอบ 400 · ไม่มีรายการเพิ่ม",
-   "ms": 328,
+   "ms": 387,
    "gif": "TC-G1-1.gif",
-   "gifBytes": 561128
+   "gifBytes": 499454
   },
   {
    "id": "TC-G1-2",
@@ -105,9 +105,9 @@
    "expected": "รับครบ 30 รายการ · ทุกรายการเป็น OK ภายใน 60 วินาที",
    "ok": true,
    "actual": "30 รายการ OK ใน 12.2 วินาที",
-   "ms": 14252,
+   "ms": 14165,
    "gif": "TC-G1-2.gif",
-   "gifBytes": 2500933
+   "gifBytes": 2367134
   },
   {
    "id": "TC-G1-4",
@@ -119,9 +119,9 @@
    "expected": "รับทุกชุด · จำนวนรายการรวม 1 · 3 · 32",
    "ok": true,
    "actual": "รับทุกชุด · จำนวนรายการรวม 1 · 3 · 32",
-   "ms": 14744,
+   "ms": 14741,
    "gif": "TC-G1-4.gif",
-   "gifBytes": 2463257
+   "gifBytes": 2436397
   },
   {
    "id": "TC-G1-3",
@@ -133,9 +133,9 @@
    "expected": "แสดง submit-error · ไม่บันทึกรายการใด",
    "ok": true,
    "actual": "HTTP 400 · ขนาดชุดต้องอยู่ระหว่าง 1–30 รายการ (G1)",
-   "ms": 1031,
+   "ms": 827,
    "gif": "TC-G1-3.gif",
-   "gifBytes": 790344
+   "gifBytes": 787463
   },
   {
    "id": "TC-G2-1",
@@ -147,9 +147,9 @@
    "expected": "รับทั้ง 3 รายการ และได้ OK",
    "ok": true,
    "actual": "รับทั้ง 3 รายการ และได้ OK",
-   "ms": 3186,
+   "ms": 3219,
    "gif": "TC-G2-1.gif",
-   "gifBytes": 1057008
+   "gifBytes": 1104542
   },
   {
    "id": "TC-G2-2",
@@ -161,9 +161,9 @@
    "expected": "แสดง submit-error · บรรทัดปกติก็ไม่ถูกบันทึก",
    "ok": true,
    "actual": "HTTP 400 · ข้อความบรรทัดที่ 2 ต้องยาว 1–500 ตัวอักษร (G2)",
-   "ms": 725,
+   "ms": 784,
    "gif": "TC-G2-2.gif",
-   "gifBytes": 1005346
+   "gifBytes": 899558
   },
   {
    "id": "TC-G2-3",
@@ -175,9 +175,9 @@
    "expected": "แสดง submit-error ทั้ง 2 ครั้ง · ไม่บันทึกรายการใด",
    "ok": true,
    "actual": "HTTP 400 · ข้อความบรรทัดที่ 2 ต้องยาว 1–500 ตัวอักษร (G2)",
-   "ms": 2056,
+   "ms": 1989,
    "gif": "TC-G2-3.gif",
-   "gifBytes": 892212
+   "gifBytes": 802163
   },
   {
    "id": "TC-G2-4",
@@ -189,9 +189,9 @@
    "expected": "รับ และได้ OK",
    "ok": true,
    "actual": "รับ และได้ OK",
-   "ms": 3308,
+   "ms": 3361,
    "gif": "TC-G2-4.gif",
-   "gifBytes": 1114164
+   "gifBytes": 1056612
   },
   {
    "id": "TC-G2-5",
@@ -204,9 +204,9 @@
    "expected": "รับทั้ง 2 รายการ · สถานะ INVALID เพราะ L < 5 (R4) ไม่ใช่ถูกปฏิเสธ",
    "ok": true,
    "actual": "รับทั้ง 2 รายการ · สถานะ INVALID เพราะ L < 5 (R4) ไม่ใช่ถูกปฏิเสธ",
-   "ms": 3204,
+   "ms": 3148,
    "gif": "TC-G2-5.gif",
-   "gifBytes": 994982
+   "gifBytes": 1026343
   },
   {
    "id": "TC-G3-1",
@@ -218,9 +218,9 @@
    "expected": "4 แถวมี data-urgent=true และได้ OK",
    "ok": true,
    "actual": "4 แถวมี data-urgent=true และได้ OK",
-   "ms": 2627,
+   "ms": 2663,
    "gif": "TC-G3-1.gif",
-   "gifBytes": 947394
+   "gifBytes": 1054750
   },
   {
    "id": "TC-G3-2",
@@ -232,9 +232,9 @@
    "expected": "5 แถวมี data-urgent=true และได้ OK",
    "ok": true,
    "actual": "5 แถวมี data-urgent=true และได้ OK",
-   "ms": 4347,
+   "ms": 4470,
    "gif": "TC-G3-2.gif",
-   "gifBytes": 1189428
+   "gifBytes": 1297671
   },
   {
    "id": "TC-G3-3",
@@ -246,9 +246,9 @@
    "expected": "แสดง submit-error · ไม่บันทึกรายการใด",
    "ok": true,
    "actual": "HTTP 400 · ชุดด่วนส่งได้ไม่เกิน 5 รายการ (G3)",
-   "ms": 916,
+   "ms": 826,
    "gif": "TC-G3-3.gif",
-   "gifBytes": 703224
+   "gifBytes": 717777
   },
   {
    "id": "TC-G4-1",
@@ -260,9 +260,9 @@
    "expected": "ลำดับ UUUUN UUUUN UU แล้วปกติ 8 รายการ ตามเวลาที่รับ",
    "ok": true,
    "actual": "u01 u02 u03 u04 n01 u05 u06 u07 u08 n02 u09 u10 n03 n04 n05 n06 n07 n08 n09 n10",
-   "ms": 10498,
+   "ms": 10089,
    "gif": "TC-G4-1.gif",
-   "gifBytes": 1885819
+   "gifBytes": 1988150
   },
   {
    "id": "TC-G4-2",
@@ -274,9 +274,9 @@
    "expected": "ทั้ง 6 รายการได้ seq 1–6 และ OK",
    "ok": true,
    "actual": "ทั้ง 6 รายการได้ seq 1–6 และ OK",
-   "ms": 5276,
+   "ms": 5092,
    "gif": "TC-G4-2.gif",
-   "gifBytes": 1180659
+   "gifBytes": 1291287
   },
   {
    "id": "TC-G4-3",
@@ -288,9 +288,9 @@
    "expected": "ด่วน 3: UUUNN · ด่วน 4: UUUUNN คือหลังด่วน 3 รายการยังหยิบด่วนรายการที่ 4 ได้",
    "ok": true,
    "actual": "ด่วน 3: UUUNN · ด่วน 4: UUUUNN คือหลังด่วน 3 รายการยังหยิบด่วนรายการที่ 4 ได้",
-   "ms": 9927,
+   "ms": 9771,
    "gif": "TC-G4-3.gif",
-   "gifBytes": 1970704
+   "gifBytes": 2024146
   },
   {
    "id": "TC-G5-1",
@@ -302,9 +302,9 @@
    "expected": "fail2 ได้ OK data-attempts=3 · ข้อความปกติได้ OK data-attempts=1",
    "ok": true,
    "actual": "fail2 ได้ OK data-attempts=3 · ข้อความปกติได้ OK data-attempts=1",
-   "ms": 3410,
+   "ms": 3271,
    "gif": "TC-G5-1.gif",
-   "gifBytes": 1131072
+   "gifBytes": 1076410
   },
   {
    "id": "TC-G5-2",
@@ -316,9 +316,9 @@
    "expected": "poison ได้ ERROR data-attempts=3 ไม่มีครั้งที่ 4 · อีก 2 รายการได้ OK",
    "ok": true,
    "actual": "poison ได้ ERROR data-attempts=3 ไม่มีครั้งที่ 4 · อีก 2 รายการได้ OK",
-   "ms": 4023,
+   "ms": 3969,
    "gif": "TC-G5-2.gif",
-   "gifBytes": 1068503
+   "gifBytes": 1293545
   },
   {
    "id": "TC-G5-3",
@@ -330,9 +330,9 @@
    "expected": "รับเป็นรายการใหม่ แถวเดิมยังอยู่",
    "ok": true,
    "actual": "รับเป็นรายการใหม่ แถวเดิมยังอยู่",
-   "ms": 2526,
+   "ms": 2427,
    "gif": "TC-G5-3.gif",
-   "gifBytes": 677397
+   "gifBytes": 813164
   },
   {
    "id": "TC-G5-4",
@@ -344,9 +344,9 @@
    "expected": "OK · data-attempts=2",
    "ok": true,
    "actual": "OK · data-attempts=2",
-   "ms": 3611,
+   "ms": 3601,
    "gif": "TC-G5-4.gif",
-   "gifBytes": 928945
+   "gifBytes": 1058601
   },
   {
    "id": "TC-G5-5",
@@ -358,9 +358,9 @@
    "expected": "slow59 ได้ OK data-attempts=1 · slow61 ได้ OK data-attempts=2",
    "ok": true,
    "actual": "slow59 ได้ OK data-attempts=1 · slow61 ได้ OK data-attempts=2",
-   "ms": 63676,
+   "ms": 63531,
    "gif": "TC-G5-5.gif",
-   "gifBytes": 2091498
+   "gifBytes": 2689486
   },
   {
    "id": "TC-G5-6",
@@ -372,9 +372,9 @@
    "expected": "59 และ 60 วินาทียังไม่ตัด · 61 วินาทีตัดการเชื่อมต่อ",
    "ok": true,
    "actual": "59 และ 60 วินาทียังไม่ตัด · 61 วินาทีตัดการเชื่อมต่อ",
-   "ms": 1963,
+   "ms": 1980,
    "gif": "TC-G5-6.gif",
-   "gifBytes": 642032
+   "gifBytes": 649928
   },
   {
    "id": "TC-AI-1",
@@ -385,9 +385,9 @@
    "expected": "stream=true · temperature=0 · max_tokens=256 · logprobs=true · top_logprobs=1 · system prompt มี 11 หมวดและ 27 เจตนา · conf_pct=75",
    "ok": true,
    "actual": "stream=true · temperature=0 · max_tokens=256 · logprobs=true · top_logprobs=1 · system prompt มี 11 หมวดและ 27 เจตนา · conf_pct=75",
-   "ms": 5583,
+   "ms": 5709,
    "gif": "TC-AI-1.gif",
-   "gifBytes": 340239
+   "gifBytes": 354262
   },
   {
    "id": "TC-ERR-1",
@@ -400,9 +400,9 @@
    "expected": "ERROR · data-attempts=3 · answer ว่าง",
    "ok": true,
    "actual": "ERROR · data-attempts=3 · answer ว่าง",
-   "ms": 2419,
+   "ms": 2482,
    "gif": "TC-ERR-1.gif",
-   "gifBytes": 854007
+   "gifBytes": 840124
   },
   {
    "id": "TC-G6-1",
@@ -415,9 +415,9 @@
    "expected": "P+n = 199 รับ · P+n = 200 รับ · telemetry-pending = 200",
    "ok": true,
    "actual": "P+n = 199 รับ · P+n = 200 รับ · telemetry-pending = 200",
-   "ms": 1589,
+   "ms": 1616,
    "gif": "TC-G6-1.gif",
-   "gifBytes": 496978
+   "gifBytes": 486421
   },
   {
    "id": "TC-G6-2",
@@ -429,9 +429,9 @@
    "expected": "HTTP 429 · Retry-After: 60 · แสดง submit-error · คิวยัง 200",
    "ok": true,
    "actual": "429 · Retry-After 60 · คิวงานปกติเต็ม (200+1>200) ลองใหม่ใน 60s (G6)",
-   "ms": 836,
+   "ms": 705,
    "gif": "TC-G6-2.gif",
-   "gifBytes": 576638
+   "gifBytes": 571646
   },
   {
    "id": "TC-G6-3",
@@ -443,9 +443,9 @@
    "expected": "Retry-After 60 · 60 · 60 · 120 · 120 · 180",
    "ok": true,
    "actual": "Retry-After 60 · 60 · 60 · 120 · 120 · 180",
-   "ms": 674,
+   "ms": 758,
    "gif": "TC-G6-3.gif",
-   "gifBytes": 753474
+   "gifBytes": 732788
   },
   {
    "id": "TC-G6-4",
@@ -458,9 +458,9 @@
    "expected": "รับ 5 รายการ · ถูกหยิบก่อน (seq ≤ 6)",
    "ok": true,
    "actual": "รับ 5 รายการ · ถูกหยิบก่อน (seq ≤ 6)",
-   "ms": 4772,
+   "ms": 4754,
    "gif": "TC-G6-4.gif",
-   "gifBytes": 1204160
+   "gifBytes": 1095135
   },
   {
    "id": "TC-G6-5",
@@ -472,9 +472,9 @@
    "expected": "รับ 1 ชุด · 429 อีก 7 ชุด · telemetry-pending = 200",
    "ok": true,
    "actual": "รับ 1 ชุด · 429 อีก 7 ชุด · telemetry-pending = 200",
-   "ms": 1160,
+   "ms": 1208,
    "gif": "TC-G6-5.gif",
-   "gifBytes": 354085
+   "gifBytes": 327108
   },
   {
    "id": "TC-OUT-1",
@@ -485,9 +485,9 @@
    "expected": "QUEUED attempts=0 seq ว่าง · หลังเปิดได้ OK และ seq 1–2",
    "ok": true,
    "actual": "QUEUED attempts=0 seq ว่าง · หลังเปิดได้ OK และ seq 1–2",
-   "ms": 3572,
+   "ms": 3596,
    "gif": "TC-OUT-1.gif",
-   "gifBytes": 1142957
+   "gifBytes": 1141484
   },
   {
    "id": "TC-OUT-2",
@@ -500,9 +500,9 @@
    "expected": "ครบ 20 รายการเป็น OK · data-attempts ไม่เกิน 3",
    "ok": true,
    "actual": "ครบ 20 รายการเป็น OK · data-attempts ไม่เกิน 3",
-   "ms": 10779,
+   "ms": 10355,
    "gif": "TC-OUT-2.gif",
-   "gifBytes": 1457183
+   "gifBytes": 1312268
   },
   {
    "id": "TC-R1-1",
@@ -514,9 +514,9 @@
    "expected": "WARN",
    "ok": true,
    "actual": "WARN · REFUND 74% · คำตอบ 120 ตัวอักษร",
-   "ms": 3474,
+   "ms": 3580,
    "gif": "TC-R1-1.gif",
-   "gifBytes": 959411
+   "gifBytes": 1000563
   },
   {
    "id": "TC-R1-2",
@@ -528,9 +528,9 @@
    "expected": "ALERT",
    "ok": true,
    "actual": "ALERT · REFUND 75% · คำตอบ 120 ตัวอักษร",
-   "ms": 3619,
+   "ms": 3608,
    "gif": "TC-R1-2.gif",
-   "gifBytes": 1094726
+   "gifBytes": 1033947
   },
   {
    "id": "TC-R1-3",
@@ -542,9 +542,9 @@
    "expected": "ALERT",
    "ok": true,
    "actual": "ALERT · REFUND 76% · คำตอบ 120 ตัวอักษร",
-   "ms": 3617,
+   "ms": 3553,
    "gif": "TC-R1-3.gif",
-   "gifBytes": 991874
+   "gifBytes": 981246
   },
   {
    "id": "TC-R1-4",
@@ -556,9 +556,9 @@
    "expected": "ALERT",
    "ok": true,
    "actual": "ALERT · CANCEL 75% · คำตอบ 120 ตัวอักษร",
-   "ms": 3470,
+   "ms": 3620,
    "gif": "TC-R1-4.gif",
-   "gifBytes": 993404
+   "gifBytes": 988225
   },
   {
    "id": "TC-R1-5",
@@ -570,9 +570,9 @@
    "expected": "ALERT",
    "ok": true,
    "actual": "ALERT · PAYMENT 75% · คำตอบ 120 ตัวอักษร",
-   "ms": 3465,
+   "ms": 3580,
    "gif": "TC-R1-5.gif",
-   "gifBytes": 1007645
+   "gifBytes": 1010217
   },
   {
    "id": "TC-R2-1",
@@ -584,9 +584,9 @@
    "expected": "WARN",
    "ok": true,
    "actual": "WARN · ORDER 59% · คำตอบ 120 ตัวอักษร",
-   "ms": 3560,
+   "ms": 3554,
    "gif": "TC-R2-1.gif",
-   "gifBytes": 1048148
+   "gifBytes": 1017205
   },
   {
    "id": "TC-R2-2",
@@ -598,9 +598,9 @@
    "expected": "OK",
    "ok": true,
    "actual": "OK · ORDER 60% · คำตอบ 120 ตัวอักษร",
-   "ms": 3544,
+   "ms": 3571,
    "gif": "TC-R2-2.gif",
-   "gifBytes": 1017468
+   "gifBytes": 1091584
   },
   {
    "id": "TC-R2-3",
@@ -612,9 +612,9 @@
    "expected": "OK",
    "ok": true,
    "actual": "OK · ORDER 61% · คำตอบ 120 ตัวอักษร",
-   "ms": 3436,
+   "ms": 3607,
    "gif": "TC-R2-3.gif",
-   "gifBytes": 1006403
+   "gifBytes": 1098959
   },
   {
    "id": "TC-R3-1",
@@ -626,9 +626,9 @@
    "expected": "WARN",
    "ok": true,
    "actual": "WARN · ORDER 90% · คำตอบ 19 ตัวอักษร",
-   "ms": 2732,
+   "ms": 2639,
    "gif": "TC-R3-1.gif",
-   "gifBytes": 889743
+   "gifBytes": 855870
   },
   {
    "id": "TC-R3-2",
@@ -640,9 +640,9 @@
    "expected": "OK",
    "ok": true,
    "actual": "OK · ORDER 90% · คำตอบ 20 ตัวอักษร",
-   "ms": 2672,
+   "ms": 2634,
    "gif": "TC-R3-2.gif",
-   "gifBytes": 935480
+   "gifBytes": 846917
   },
   {
    "id": "TC-R3-3",
@@ -654,9 +654,9 @@
    "expected": "OK",
    "ok": true,
    "actual": "OK · ORDER 90% · คำตอบ 21 ตัวอักษร",
-   "ms": 2719,
+   "ms": 2672,
    "gif": "TC-R3-3.gif",
-   "gifBytes": 871104
+   "gifBytes": 864052
   },
   {
    "id": "TC-R4-1",
@@ -668,9 +668,9 @@
    "expected": "INVALID",
    "ok": true,
    "actual": "INVALID · ORDER 90% · คำตอบ 120 ตัวอักษร",
-   "ms": 3497,
+   "ms": 3569,
    "gif": "TC-R4-1.gif",
-   "gifBytes": 1009617
+   "gifBytes": 1054024
   },
   {
    "id": "TC-R4-2",
@@ -682,9 +682,9 @@
    "expected": "OK",
    "ok": true,
    "actual": "OK · ORDER 90% · คำตอบ 120 ตัวอักษร",
-   "ms": 3466,
+   "ms": 3579,
    "gif": "TC-R4-2.gif",
-   "gifBytes": 989495
+   "gifBytes": 1016926
   },
   {
    "id": "TC-R4-3",
@@ -696,9 +696,9 @@
    "expected": "OK",
    "ok": true,
    "actual": "OK · ORDER 90% · คำตอบ 120 ตัวอักษร",
-   "ms": 3466,
+   "ms": 3571,
    "gif": "TC-R4-3.gif",
-   "gifBytes": 986822
+   "gifBytes": 1018897
   },
   {
    "id": "TC-R4-4",
@@ -710,9 +710,9 @@
    "expected": "INVALID",
    "ok": true,
    "actual": "INVALID · BILLING 90% · คำตอบ 120 ตัวอักษร",
-   "ms": 3493,
+   "ms": 3552,
    "gif": "TC-R4-4.gif",
-   "gifBytes": 1048628
+   "gifBytes": 1058180
   },
   {
    "id": "TC-PRI-1",
@@ -726,9 +726,9 @@
    "expected": "ALERT",
    "ok": true,
    "actual": "ALERT · PAYMENT 90% · คำตอบ 10 ตัวอักษร",
-   "ms": 2678,
+   "ms": 2659,
    "gif": "TC-PRI-1.gif",
-   "gifBytes": 906299
+   "gifBytes": 914140
   },
   {
    "id": "TC-PRI-2",
@@ -742,9 +742,9 @@
    "expected": "INVALID",
    "ok": true,
    "actual": "INVALID · REFUND 90% · คำตอบ 120 ตัวอักษร",
-   "ms": 3464,
+   "ms": 3585,
    "gif": "TC-PRI-2.gif",
-   "gifBytes": 1005474
+   "gifBytes": 1098422
   },
   {
    "id": "TC-PRI-3",
@@ -758,9 +758,9 @@
    "expected": "INVALID",
    "ok": true,
    "actual": "INVALID · BILLING 90% · คำตอบ 10 ตัวอักษร",
-   "ms": 2656,
+   "ms": 2626,
    "gif": "TC-PRI-3.gif",
-   "gifBytes": 922089
+   "gifBytes": 879816
   },
   {
    "id": "TC-PRI-4",
@@ -774,9 +774,9 @@
    "expected": "WARN",
    "ok": true,
    "actual": "WARN · REFUND 74% · คำตอบ 19 ตัวอักษร",
-   "ms": 2589,
+   "ms": 2655,
    "gif": "TC-PRI-4.gif",
-   "gifBytes": 864080
+   "gifBytes": 939077
   },
   {
    "id": "TC-MOCK-1",
@@ -788,9 +788,9 @@
    "expected": "OK",
    "ok": true,
    "actual": "OK · ORDER 90% · คำตอบ 120 ตัวอักษร",
-   "ms": 3477,
+   "ms": 3570,
    "gif": "TC-MOCK-1.gif",
-   "gifBytes": 992291
+   "gifBytes": 1016178
   },
   {
    "id": "TC-SSE-1",
@@ -802,10 +802,10 @@
    ],
    "expected": "ข้อความยาวขึ้น ≥ 3 ครั้งระหว่างสถานะ PROCESSING · data-ttft-ms > 0 · จบที่ OK · ไม่มีข้อความแจ้งข้อผิดพลาด",
    "ok": true,
-   "actual": "ความยาว 10 → 20 → 30 → 40 → 50 → 60 → 70 → 80 → 90 → 100 → 110 ก่อนสถานะสุดท้าย · TTFT 206 ms",
-   "ms": 4341,
+   "actual": "ความยาว 10 → 20 → 30 → 40 → 50 → 60 → 70 → 80 → 90 → 100 → 110 ก่อนสถานะสุดท้าย · TTFT 203 ms",
+   "ms": 4281,
    "gif": "TC-SSE-1.gif",
-   "gifBytes": 764833
+   "gifBytes": 643807
   },
   {
    "id": "TC-SSE-2",
@@ -818,9 +818,9 @@
    "expected": "staff2 ได้ 403 หรือ 404 และไม่เห็นข้อความ · reviewer1 เห็น",
    "ok": true,
    "actual": "staff2 ได้ HTTP 404",
-   "ms": 4307,
+   "ms": 4308,
    "gif": "TC-SSE-2.gif",
-   "gifBytes": 357176
+   "gifBytes": 296237
   },
   {
    "id": "TC-G8-1",
@@ -832,9 +832,9 @@
    "expected": "แสดง override-error · สถานะยังเป็น WARN",
    "ok": true,
    "actual": "เหตุผลต้องยาวอย่างน้อย 10 ตัวอักษร (G8)",
-   "ms": 2654,
+   "ms": 2659,
    "gif": "TC-G8-1.gif",
-   "gifBytes": 415409
+   "gifBytes": 499786
   },
   {
    "id": "TC-G8-2",
@@ -846,9 +846,9 @@
    "expected": "data-status=OK · data-original-status=WARN",
    "ok": true,
    "actual": "data-status=OK · data-original-status=WARN",
-   "ms": 3485,
+   "ms": 3459,
    "gif": "TC-G8-2.gif",
-   "gifBytes": 687096
+   "gifBytes": 628876
   },
   {
    "id": "TC-G8-3",
@@ -860,9 +860,9 @@
    "expected": "data-status=OK · data-original-status=WARN",
    "ok": true,
    "actual": "data-status=OK · data-original-status=WARN",
-   "ms": 3348,
+   "ms": 3324,
    "gif": "TC-G8-3.gif",
-   "gifBytes": 678534
+   "gifBytes": 612298
   },
   {
    "id": "TC-G8-4",
@@ -876,9 +876,9 @@
    "expected": "ไม่มีปุ่ม override-open · API ตอบ 403 ทั้งคู่",
    "ok": true,
    "actual": "ไม่มีปุ่ม override-open · API ตอบ 403 ทั้งคู่",
-   "ms": 2666,
+   "ms": 2624,
    "gif": "TC-G8-4.gif",
-   "gifBytes": 483595
+   "gifBytes": 446018
   },
   {
    "id": "TC-G8-5",
@@ -890,9 +890,9 @@
    "expected": "API ตอบ 409 · รายการได้ OK จากโมเดล และ data-original-status=OK",
    "ok": true,
    "actual": "API ตอบ 409 · รายการได้ OK จากโมเดล และ data-original-status=OK",
-   "ms": 3827,
+   "ms": 3709,
    "gif": "TC-G8-5.gif",
-   "gifBytes": 951584
+   "gifBytes": 1025097
   },
   {
    "id": "TC-AUD-1",
@@ -904,9 +904,9 @@
    "expected": "original WARN · ประวัติ 2 แถวมีผู้แก้ เวลา และเหตุผล",
    "ok": true,
    "actual": "original WARN · ประวัติ 2 แถวมีผู้แก้ เวลา และเหตุผล",
-   "ms": 3523,
+   "ms": 3563,
    "gif": "TC-AUD-1.gif",
-   "gifBytes": 660164
+   "gifBytes": 651012
   },
   {
    "id": "TC-G9-1",
@@ -919,9 +919,9 @@
    "expected": "50.0 แดง → 60.0 ไม่แดง · total 12 ทั้งสองครั้ง",
    "ok": true,
    "actual": "50.0 แดง → 60.0 ไม่แดง · total 12 ทั้งสองครั้ง",
-   "ms": 2334,
+   "ms": 2268,
    "gif": "TC-G9-1.gif",
-   "gifBytes": 461934
+   "gifBytes": 439997
   },
   {
    "id": "TC-G9-2",
@@ -934,9 +934,9 @@
    "expected": "data-ok-rate=NA · ไม่แดง · total 2",
    "ok": true,
    "actual": "data-ok-rate=NA · ไม่แดง · total 2",
-   "ms": 1226,
+   "ms": 1293,
    "gif": "TC-G9-2.gif",
-   "gifBytes": 370201
+   "gifBytes": 369817
   },
   {
    "id": "TC-G9-4",
@@ -948,9 +948,9 @@
    "expected": "0.0 · 0.1 · 0.1 ทั้งหมดเป็นสีแดง",
    "ok": true,
    "actual": "0.0/red · 0.1/red · 0.1/red",
-   "ms": 3869,
+   "ms": 3605,
    "gif": "TC-G9-4.gif",
-   "gifBytes": 618465
+   "gifBytes": 612386
   },
   {
    "id": "TC-G10-1",
@@ -963,9 +963,9 @@
    "expected": "data-ok-rate=59.9 · data-alert=red",
    "ok": true,
    "actual": "data-ok-rate=59.9 · data-alert=red",
-   "ms": 1388,
+   "ms": 1443,
    "gif": "TC-G10-1.gif",
-   "gifBytes": 400963
+   "gifBytes": 353958
   },
   {
    "id": "TC-G10-2",
@@ -978,9 +978,9 @@
    "expected": "data-ok-rate=60.0 · data-alert=none",
    "ok": true,
    "actual": "data-ok-rate=60.0 · data-alert=none",
-   "ms": 1310,
+   "ms": 1367,
    "gif": "TC-G10-2.gif",
-   "gifBytes": 385969
+   "gifBytes": 389060
   },
   {
    "id": "TC-G10-3",
@@ -993,9 +993,9 @@
    "expected": "data-ok-rate=60.1 · data-alert=none",
    "ok": true,
    "actual": "data-ok-rate=60.1 · data-alert=none",
-   "ms": 1378,
+   "ms": 1377,
    "gif": "TC-G10-3.gif",
-   "gifBytes": 381923
+   "gifBytes": 377688
   },
   {
    "id": "TC-G11-1",
@@ -1007,9 +1007,9 @@
    "expected": "9 คอลัมน์ตามลำดับ · ตัวเลขตรงทุกช่อง ทั้ง 2 ทีม",
    "ok": true,
    "actual": "2026-12-19,U1,7,3,1,1,1,1,60.0 · 2026-12-19,U2,2,2,0,0,0,0,100.0",
-   "ms": 1123,
+   "ms": 1121,
    "gif": "TC-G11-1.gif",
-   "gifBytes": 345755
+   "gifBytes": 368400
   },
   {
    "id": "TC-G12-1",
@@ -1022,9 +1022,9 @@
    "expected": "staff1 เห็น U1 · staff2 เห็น U2 · reviewer1 เห็นทั้งคู่",
    "ok": true,
    "actual": "staff1 เห็น U1 · staff2 เห็น U2 · reviewer1 เห็นทั้งคู่",
-   "ms": 6052,
+   "ms": 6121,
    "gif": "TC-G12-1.gif",
-   "gifBytes": 865597
+   "gifBytes": 919725
   },
   {
    "id": "TC-G12-2",
@@ -1036,9 +1036,9 @@
    "expected": "ถูกพาไป /login หรือ 403 · API ตอบ 403",
    "ok": true,
    "actual": "ถูกพาไป /login หรือ 403 · API ตอบ 403",
-   "ms": 1710,
+   "ms": 1756,
    "gif": "TC-G12-2.gif",
-   "gifBytes": 415229
+   "gifBytes": 461355
   },
   {
    "id": "TC-G12-3",
@@ -1051,9 +1051,9 @@
    "expected": "ถูกพาไป /login หรือ 403 · API ตอบ 403",
    "ok": true,
    "actual": "ถูกพาไป /login หรือ 403 · API ตอบ 403",
-   "ms": 2258,
+   "ms": 2273,
    "gif": "TC-G12-3.gif",
-   "gifBytes": 548768
+   "gifBytes": 576003
   },
   {
    "id": "TC-G12-4",
@@ -1066,9 +1066,9 @@
    "expected": "ถูกพาไป /login · API ตอบ 401",
    "ok": true,
    "actual": "ถูกพาไป /login · API ตอบ 401",
-   "ms": 2205,
+   "ms": 2241,
    "gif": "TC-G12-4.gif",
-   "gifBytes": 504077
+   "gifBytes": 537206
   },
   {
    "id": "TC-UI-1",
@@ -1079,9 +1079,9 @@
    "expected": "result-row 300 แถว · แถวแรกเป็นรายการล่าสุด",
    "ok": true,
    "actual": "result-row 300 แถว · แถวแรกเป็นรายการล่าสุด",
-   "ms": 2566,
+   "ms": 2266,
    "gif": "TC-UI-1.gif",
-   "gifBytes": 817499
+   "gifBytes": 916575
   },
   {
    "id": "TC-LB-1",
@@ -1094,9 +1094,9 @@
    "expected": "upstream-row 2 แถว data-count > 0 สถานะ up · ที่อยู่ตรงกับในล็อก",
    "ok": true,
    "actual": "15 + 15 คำตอบ",
-   "ms": 13696,
+   "ms": 13616,
    "gif": "TC-LB-1.gif",
-   "gifBytes": 1746615
+   "gifBytes": 1126184
   },
   {
    "id": "TC-LOG-1",
@@ -1107,10 +1107,10 @@
    ],
    "expected": "พบ 1 บรรทัด สถานะ 200 · upstream ตรง · ลงท้ายด้วยป้าย hw-24b-hjtve1",
    "ok": true,
-   "actual": "request_id 9ad1425bb5bc… → 172.20.0.4:8002",
-   "ms": 3698,
+   "actual": "request_id 7bc35df81fcc… → 172.20.0.2:8001",
+   "ms": 3574,
    "gif": "TC-LOG-1.gif",
-   "gifBytes": 1046244
+   "gifBytes": 1072991
   },
   {
    "id": "TC-FO-1",
@@ -1123,9 +1123,9 @@
    "expected": "ครบ 20 รายการเป็น OK · /telemetry มี 2 แถว: mock-ai-1 เป็น down อีกแถวเป็น up",
    "ok": true,
    "actual": "OK 20 รายการ · 172.20.0.4:8002 down · 172.20.0.2:8001 up 20 คำตอบ",
-   "ms": 17071,
+   "ms": 15536,
    "gif": "TC-FO-1.gif",
-   "gifBytes": 2356558
+   "gifBytes": 2038441
   },
   {
    "id": "TC-FO-2",
@@ -1138,9 +1138,9 @@
    "expected": "IP ของ mock เปลี่ยนจริง · ครบ 10 รายการเป็น OK ไม่มี ERROR",
    "ok": true,
    "actual": "mock-ai-0 172.20.0.2 → 172.20.0.4 · OK 10 รายการ",
-   "ms": 6712,
+   "ms": 6190,
    "gif": "TC-FO-2.gif",
-   "gifBytes": 1546129
+   "gifBytes": 1470775
   },
   {
    "id": "TC-BUG-1",
@@ -1151,9 +1151,9 @@
    "expected": "มีข้อที่ได้ค่าผิดจาก ≥ 3 กติกา ไม่มีข้อที่หมดเวลา · หน้าเว็บไม่มีคำใบ้",
    "ok": true,
    "actual": "ไม่ผ่าน 6 ข้อ จาก 4 กลุ่มกติกา",
-   "ms": 2784,
+   "ms": 2874,
    "gif": "TC-BUG-1.gif",
-   "gifBytes": 897813
+   "gifBytes": 967104
   },
   {
    "id": "TC-ML-1",
@@ -1164,9 +1164,9 @@
    "expected": "unit test ผ่าน · train 8,000 · validation 800 · ไม่ซ้ำชุดลับ (K6)",
    "ok": true,
    "actual": "unit test ผ่าน · train 8,000 · validation 800 · ไม่ซ้ำชุดลับ (K6)",
-   "ms": 3059,
+   "ms": 3236,
    "gif": "TC-ML-1.gif",
-   "gifBytes": 226778
+   "gifBytes": 257903
   },
   {
    "id": "TC-SRV-1",
@@ -1179,9 +1179,9 @@
    "expected": "least_conn · 8001 และ 8002 ที่ 127.0.0.1 · log_format ลงท้ายด้วยป้ายเครื่อง · ตรวจ API key",
    "ok": true,
    "actual": "least_conn · 8001 และ 8002 ที่ 127.0.0.1 · log_format ลงท้ายด้วยป้ายเครื่อง · ตรวจ API key",
-   "ms": 1816,
+   "ms": 1818,
    "gif": "TC-SRV-1.gif",
-   "gifBytes": 256191
+   "gifBytes": 256880
   }
  ]
 }
