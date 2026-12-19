@@ -70,11 +70,8 @@ start_replica() {
     --max-num-seqs "$seqs" --gpu-memory-utilization "$GPU_MEMORY_UTILIZATION"
     --enable-prefix-caching --dtype bfloat16 --seed "$SEED"
     --host 127.0.0.1 --port "$port")
-  if [[ "$gpu" == 0 ]]; then
-    setsid env CUDA_VISIBLE_DEVICES=0 "${command[@]}" >>"$log_file" 2>&1 &
-  else
-    setsid env CUDA_VISIBLE_DEVICES=1 "${command[@]}" >>"$log_file" 2>&1 &
-  fi
+  # Own compile cache per GPU: two replicas starting together once renamed each other's cache files and one died.
+  setsid env CUDA_VISIBLE_DEVICES="$gpu" VLLM_CACHE_ROOT="${HOME:-/root}/.cache/vllm/gpu$gpu" "${command[@]}" >>"$log_file" 2>&1 &
   echo "$!" > "$pid_file"
 }
 
@@ -88,6 +85,11 @@ fi
 wait_ready() {
   local port="$1" deadline=$((SECONDS + STARTUP_TIMEOUT))
   until curl --silent --show-error --fail "http://127.0.0.1:${port}/v1/models" >/dev/null 2>&1; do
+    if ! kill -0 "$(cat "$PID_DIR/vllm_${port}.pid")" 2>/dev/null; then
+      echo "vLLM on port $port stopped while starting:" >&2
+      tail -n 30 "$VLLM_LOG_DIR/vllm_${port}.log" >&2
+      return 1
+    fi
     if (( SECONDS >= deadline )); then
       echo "vLLM on port $port did not become ready; see $VLLM_LOG_DIR/vllm_${port}.log" >&2
       return 1
