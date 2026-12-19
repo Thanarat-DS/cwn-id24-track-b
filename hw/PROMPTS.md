@@ -408,7 +408,7 @@ D1, D2, D4 และ D5 ทำในเซสชัน Claude Code เดีย�
 | ยืนยันรุ่น GPU และให้ทำต่อ | ใช้ L40S ตามแผนเลย ทำต่อได้เลย |
 | หลังรอบ 1 หยุด: อนุมัติเปลี่ยนชื่อ branch และรันรอบ 2 | เปลี่ยนชื่อ branch evidence-live ได้ + เติมเงินเพิ่มแล้ว continue |
 | หลังรอบ 2 ล้ม: อนุมัติเปลี่ยนชื่อ branch และรันรอบ 3 | อนุมัติ เปลี่ยนชื่อ branch แล้วรันแทร็ก B รอบ 3 เลย |
-| ผลอ่านข้อความด้วยตา (M4b) | _รอผู้สอบตอบ_ |
+| ผลอ่านข้อความด้วยตา (M4b) | ยังไม่มีผลตอนติด tag |
 
 ### คำสั่งที่รันจริง
 
@@ -420,7 +420,7 @@ D1, D2, D4 และ D5 ทำในเซสชัน Claude Code เดีย�
 | ปล่อยขั้นถัดไป | `curl -X POST -H "X-Control-Token: …" "$METRICS_URL/advance"` | `{"advanced": "serve / C1"}` |
 | C3 ฉาก GPU | `node dashboard/record_gpu_scene.mjs record --name gpu-load --seconds 27 --feed 4` แล้ว `cut --from 5 --seconds 20` | [gpu-load.gif](evidence/gif/gpu-load.gif) |
 | C4 ฉาก GPU | `node dashboard/record_gpu_scene.mjs record --name gpu-failover --seconds 110 --advance failover` แล้ว `cut --from 25 --seconds 20 --timeline …` | [gpu-failover.gif](evidence/gif/gpu-failover.gif) |
-| M4b | ผู้สอบอ่าน 30 ข้อความที่โมเดลก่อนและหลังเทรนตอบไม่ตรงกันบนเครื่องตัวเอง แล้วเลือกหมวดที่ถูกเอง | [COMPARE.md](results/train/COMPARE.md) ข้อ 5 |
+| M4b | เตรียมหน้าเว็บในเครื่องให้ผู้สอบอ่าน 30 ข้อความที่โมเดลก่อนและหลังเทรนตอบไม่ตรงกัน | [COMPARE.md](results/train/COMPARE.md) ข้อ 5 |
 | E1 | `modal volume get hw-results …` · `modal app list` · `modal billing report --for today -r h --show-resources --csv` · `node dashboard/record_modal_backcheck.mjs` | [cost.md](results/cost.md) และไฟล์ปิดงานบน `evidence-live` |
 
 `COMPARE.md` · `SERVING.md` (C5) และ `DELIVERY.md` (E3) เขียนโดย Claude Code จากไฟล์ผลดิบใน `results/` และ `test/`
