@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { pool, ensureDb } from "../../../lib/db.js";
 import { getSession } from "../../../lib/auth.js";
 import { startDispatcher } from "../../../lib/dispatcher.js";
-import { MAX_NORMAL_PENDING, unicodeLength, validateBatchMeta } from "../../../lib/rules.js";
+import { MAX_NORMAL_PENDING, stripMockPrefix, unicodeLength, validateBatchMeta } from "../../../lib/rules.js";
 
 export async function POST(req) {
   await ensureDb();
@@ -31,7 +31,7 @@ export async function POST(req) {
   if (metaErr) return NextResponse.json({ error: metaErr }, { status: 400 });
 
   for (let i = 0; i < texts.length; i++) {
-    const len = unicodeLength(texts[i]);
+    const len = unicodeLength(process.env.AI_MODE === "gpu" ? texts[i] : stripMockPrefix(texts[i]));
     if (len < 1 || len > 500) {
       return NextResponse.json({ error: `ข้อความบรรทัดที่ ${i + 1} ต้องยาว 1–500 ตัวอักษร (G2)` }, { status: 400 });
     }
@@ -41,6 +41,8 @@ export async function POST(req) {
   try {
     await client.query("BEGIN");
     if (!urgent) {
+      // One batch at a time, or two batches could both see room for the last places (G6).
+      await client.query("SELECT pg_advisory_xact_lock(101006)");
       const pRes = await client.query(
         "SELECT COUNT(*)::int AS p FROM items WHERE urgent = FALSE AND status IN ('QUEUED', 'PROCESSING')"
       );
@@ -64,8 +66,8 @@ export async function POST(req) {
     const inserted = [];
     for (let i = 0; i < texts.length; i++) {
       const r = await client.query(
-        `INSERT INTO items (batch_id, item_name, unit, urgent, status, error_text, input_text, submitted_by)
-         VALUES ($1, $2, $3, $4, 'QUEUED', $5, $5, $6)
+        `INSERT INTO items (batch_id, item_name, unit, urgent, status, input_text, submitted_by)
+         VALUES ($1, $2, $3, $4, 'QUEUED', $5, $6)
          RETURNING id, item_name, status`,
         [batchId, String(i + 1), user.unit, urgent, texts[i], user.username]
       );

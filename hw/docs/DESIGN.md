@@ -3,7 +3,7 @@
 > **โปรเจกต์:** SupportTriage — จัดหมวดคำขอความช่วยเหลือและร่างคำตอบ (แทร็ก B: `Qwen/Qwen3-4B-Instruct-2507` + LoRA/QLoRA + vLLM + NGINX + SSE Streaming)  
 > **ผู้สอบ:** เลขผู้สอบ `24` · รหัสพนักงาน `33634` · ชื่อ-นามสกุล `ธนรัฐ ศรีหาผล` · Repository `cwn-id24-track-b`  
 > **ป้ายเครื่อง:** `hw-24b-hjtve1` *(nonce `hjtve19osqrc` · SEED `3087661545`)*  
-> **อ้างอิง:** [README.md](../../../../README.md) · [05_supporttriage.md](../../../../problems/05_supporttriage.md) · [REQUIREMENTS.md](REQUIREMENTS.md)
+> **อ้างอิง:** [README.md](https://github.com/Tuchsanai/Teaching_CWN2026/blob/main/05_Final_Homework/README.md) · [05_supporttriage.md](https://github.com/Tuchsanai/Teaching_CWN2026/blob/main/05_Final_Homework/problems/05_supporttriage.md) · [REQUIREMENTS.md](REQUIREMENTS.md)
 
 ---
 
@@ -365,7 +365,7 @@ Dispatcher ทำงานเป็น worker pool (4 concurrent HTTP streaming 
 
 ## 4. ข้อกำหนดของเว็บเพื่อการตรวจ (ครบทั้ง 5 ส่วน)
 
-> นำมาจาก [README.md §ข้อกำหนดของเว็บเพื่อการตรวจ](../../../../README.md#ข้อกำหนดของเว็บเพื่อการตรวจ) และปรับรายละเอียดเฉพาะโจทย์ 5 · SupportTriage
+> นำมาจาก [README.md §ข้อกำหนดของเว็บเพื่อการตรวจ](https://github.com/Tuchsanai/Teaching_CWN2026/blob/main/05_Final_Homework/README.md#ข้อกำหนดของเว็บเพื่อการตรวจ) และปรับรายละเอียดเฉพาะโจทย์ 5 · SupportTriage
 
 ### ส่วนที่ 1 · การเปิดระบบ
 

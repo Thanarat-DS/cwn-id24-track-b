@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import Link from "next/link";
 import AppShell from "../../components/AppShell.js";
 import { explainStatus, computeOkRate, isReportRed, OK_RATE_RED_THRESHOLD } from "../../lib/rules.js";
 
@@ -460,7 +461,7 @@ function CardInsights({ it }) {
       </div>
       {a.reply && (
         <div className="gen-box" style={{ display: "grid", gap: 6 }}>
-          <div>{clip(a.reply, 140)}</div>
+          <div style={{ overflowWrap: "anywhere" }}>{clip(a.reply, 140)}</div>
           <div>
             <button
               type="button"
@@ -787,7 +788,7 @@ export default function ResultsPage() {
                     )}
                     <div className="rc-body">
                       <div className="rc-title">
-                        <div style={{ cursor: "pointer", flex: 1 }} onClick={() => setDetailItem(it.id)}>
+                        <Link href={`/results/${it.id}`} style={{ cursor: "pointer", flex: 1, color: "inherit", textDecoration: "none" }}>
                           <div className="fname">
                             {it.has_image ? it.item_name : `#${it.item_name} ${clip(it.input_text, 80)}`}
                           </div>
@@ -796,7 +797,7 @@ export default function ResultsPage() {
                             {it.width ? ` · ${it.width}×${it.height}px` : ""}
                             {it.original_status && it.original_status !== it.status ? ` · เดิม ${it.original_status}` : ""}
                           </div>
-                        </div>
+                        </Link>
                         {!it.has_image && <span className={`st ${it.status}`}>{it.status}</span>}
                       </div>
 
@@ -873,14 +874,14 @@ export default function ResultsPage() {
                   >
                     <td className="idx">{it.seq != null ? String(it.seq).padStart(2, "0") : "—"}</td>
                     <td>
-                      <div className="item-cell" style={{ cursor: "pointer" }} onClick={() => setDetailItem(it.id)} title="คลิกเพื่อดูรายละเอียด">
+                      <Link href={`/results/${it.id}`} className="item-cell" style={{ cursor: "pointer", color: "inherit", textDecoration: "none" }} title="คลิกเพื่อดูรายละเอียด">
                         {it.has_image && (
                           <div className="thumb-box">
                             <AnnotatedImage item={it} maxWidth={52} showLabels={false} />
                           </div>
                         )}
                         <div>
-                          <div className="fname" style={{ maxWidth: 280 }}>
+                          <div className="fname" style={{ minWidth: 120, maxWidth: 280, overflowWrap: "anywhere" }}>
                             {it.has_image ? it.item_name : `#${it.item_name} ${clip(it.input_text, 80)}`}
                           </div>
                           <div className="fmeta">
@@ -888,13 +889,13 @@ export default function ResultsPage() {
                             {it.width ? ` · ${it.width}×${it.height}px` : ""}
                           </div>
                         </div>
-                      </div>
+                      </Link>
                     </td>
                     <td>
                       {isProc ? (
                         <span style={{ color: "var(--muted)" }}>กำลังวิเคราะห์…</span>
                       ) : it.answer_json ? (
-                        <div style={{ display: "grid", gap: 4, maxWidth: 360, overflowWrap: "anywhere" }}>
+                        <div style={{ display: "grid", gap: 4, minWidth: 160, maxWidth: 360, overflowWrap: "anywhere" }}>
                           <Fields fields={it._v.fields} />
                           {it._v.gen && <div style={{ fontSize: 12, color: "var(--ink-2)" }}>“{clip(it._v.gen, 90)}”</div>}
                         </div>
@@ -902,7 +903,7 @@ export default function ResultsPage() {
                         <span style={{ color: "var(--muted)", fontSize: 12 }}>{it.error_text || "ไม่มีคำตอบจากโมเดล"}</span>
                       )}
                     </td>
-                    <td style={{ minWidth: 220 }}>{!isProc && <Reasons reasons={it._v.reasons} />}</td>
+                    <td style={{ minWidth: 130 }}>{!isProc && <Reasons reasons={it._v.reasons} />}</td>
                     <td>
                       <span className={`st ${it.status}`}>{it.status}</span>
                       {it.original_status && it.original_status !== it.status && (

@@ -1,138 +1,129 @@
 #!/usr/bin/env python3
-"""
-Track B: Hidden Eval Evaluator (hw_checker K7, K8, K9 compliant).
-- Sends 1 request per item in ORDER (concurrency=4) to http://127.0.0.1:8080/v1/chat/completions.
-- Requests logprobs=True, top_logprobs=1, temperature=0.
-- Computes conf_pct = floor(exp(sum(logprob)) * 100) from real token logprobs.
-"""
+"""Run Track B validation or hidden evaluation through the streaming API."""
+from __future__ import annotations
+
 import argparse
-import base64
+import asyncio
 import csv
-import hashlib
 import json
-import math
 import os
-import urllib.error
-import urllib.request
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ai.common.prompt import build_messages
+from ai.common.triage import build_answer, nonce_order
+from ai.eval.stream_client import stream_chat
+
+TAG = "hw-24b-hjtve1"
+NONCE = "hjtve19osqrc"
 
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+def utc(ts: float) -> str:
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def compute_order(nonce: str, ids: list[str]) -> list[str]:
-    return sorted(ids, key=lambda i: hashlib.sha256(f"{nonce}:{i}".encode()).hexdigest())
+def load_validation(split_path: Path, val_path: Path) -> list[dict[str, Any]]:
+    split = json.loads(split_path.read_text(encoding="utf-8"))
+    ids = [str(i) for i in split["val"]]
+    if any(int(i) % 10 == 9 for i in ids):
+        raise ValueError("split contains a forbidden row (i mod 10 = 9)")
+    rows = []
+    with val_path.open(encoding="utf-8") as stream:
+        for line_no, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            source = json.loads(line)
+            try:
+                truth_obj = json.loads(source["completion"])
+                msgs = source["messages"]
+                truth = {"category": str(truth_obj["category"]).strip().upper(),
+                         "intent": str(truth_obj["intent"]).strip().lower()}
+            except (KeyError, TypeError, json.JSONDecodeError) as exc:
+                raise ValueError(f"invalid validation row {line_no}: {exc}") from exc
+            rows.append({"id": ids[len(rows)], "messages": msgs, "truth": truth})
+    if len(rows) != len(ids):
+        raise ValueError(f"split has {len(ids)} validation ids but val data has {len(rows)} rows")
+    return rows
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--nonce", required=True)
-    ap.add_argument("--tag", required=True)
-    ap.add_argument("--model", required=True, choices=["baseline", "trained"])
-    ap.add_argument("--vllm-model", required=True, help="vLLM model name (base model or 'trained')")
-    ap.add_argument("--manifest", required=True)
-    ap.add_argument("--input-dir", required=True)
-    ap.add_argument("--input-type", choices=["text", "image"], default="text")
-    ap.add_argument("--system-prompt", default="Answer strictly in valid JSON.")
-    ap.add_argument("--max-tokens", type=int, default=128)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--url", default="http://127.0.0.1:8080/v1/chat/completions")
-    ap.add_argument("--api-key", default=os.environ.get("AI_API_KEY", "mock-dev-key"))
-    ap.add_argument("--concurrency", type=int, default=4)
-    args = ap.parse_args()
+def load_hidden(manifest: Path, input_dir: Path, nonce: str) -> list[dict[str, Any]]:
+    with manifest.open(encoding="utf-8", newline="") as stream:
+        ids = [str(row["id"]) for row in csv.DictReader(stream)]
+    rows = []
+    for item_id in nonce_order(ids, nonce):
+        # Hidden content is kept in memory and passed only to the model request.
+        prompt_file = input_dir / f"{item_id}.txt"
+        message = prompt_file.read_text(encoding="utf-8").strip()
+        rows.append({"id": item_id, "messages": build_messages(message), "truth": None})
+    return rows
 
-    with open(args.manifest) as f:
-        ids = [r["id"] for r in csv.DictReader(f)]
-    ordered = compute_order(args.nonce, ids)
 
-    def build_messages(item_id: str) -> list[dict]:
-        for ext in ["", ".txt", ".jpg", ".jpeg", ".png"]:
-            p = os.path.join(args.input_dir, item_id + ext)
-            if os.path.isfile(p):
-                if args.input_type == "text":
-                    txt = open(p, encoding="utf-8").read().strip()
-                    return [
-                        {"role": "system", "content": args.system_prompt},
-                        {"role": "user", "content": txt},
-                    ]
-                b64 = base64.b64encode(open(p, "rb").read()).decode()
-                mime = "image/png" if p.lower().endswith(".png") else "image/jpeg"
-                return [
-                    {"role": "system", "content": args.system_prompt},
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
-                            {"type": "text", "text": "Extract and respond in strict JSON."},
-                        ],
-                    },
-                ]
-        raise FileNotFoundError(f"Input not found for id={item_id}")
+async def evaluate(rows: list[dict[str, Any]], args: argparse.Namespace) -> list[dict[str, Any]]:
+    sem = asyncio.Semaphore(args.concurrency)
+    async def one(row: dict[str, Any]) -> dict[str, Any]:
+        async with sem:
+            result = await stream_chat(row["messages"], args.model, url=args.url,
+                                       api_key=args.api_key, timeout=60)
+        answer, raw = build_answer(result["text"], result["logprobs"])
+        raw["completion_tokens"] = result["completion_tokens"]
+        error = result["error"]
+        if result["stream_broken"]:
+            answer = None
+        elif answer is None:
+            error = "invalid or incomplete JSON response"
+        rec = {"tag": args.tag, "id": row["id"], "model": args.model,
+               "request_id": result["request_id"], "x_upstream": result["x_upstream"],
+               "t_send": utc(result["t_send"]), "t_recv": utc(result["t_end"]),
+               "status": result["status"], "raw": raw, "answer": answer,
+               "error": error}
+        if row["truth"] is not None:
+            rec["truth"] = row["truth"]
+        return rec
+    # gather preserves source order while requests execute concurrently; no retries.
+    return await asyncio.gather(*(one(row) for row in rows))
 
-    def eval_one(item_id: str) -> dict:
-        t_send = utc_now()
-        try:
-            payload = json.dumps({
-                "model": args.vllm_model,
-                "messages": build_messages(item_id),
-                "temperature": 0,
-                "max_tokens": args.max_tokens,
-                "logprobs": True,
-                "top_logprobs": 1,
-            }).encode()
-            req = urllib.request.Request(
-                args.url, data=payload,
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {args.api_key}"},
-            )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                t_recv = utc_now()
-                data = json.loads(resp.read().decode())
-                ch = data["choices"][0]
-                text = ch["message"]["content"]
-                lp_content = (ch.get("logprobs") or {}).get("content") or []
-                lps = [{"token": t["token"], "logprob": float(t["logprob"])} for t in lp_content]
-                comp_toks = (data.get("usage") or {}).get("completion_tokens", len(lps))
-                try:
-                    answer = json.loads(text)
-                    err = None
-                except Exception as pe:
-                    answer = None
-                    err = f"json parse error: {pe}"
-                if isinstance(answer, dict) and lps:
-                    conf = math.exp(sum(x["logprob"] for x in lps[:4]))
-                    answer["conf_pct"] = max(0, min(100, int(math.floor(conf * 100))))
-                return {
-                    "tag": args.tag, "id": item_id, "model": args.model,
-                    "request_id": resp.headers.get("X-Request-Id"),
-                    "x_upstream": resp.headers.get("X-Upstream"),
-                    "t_send": t_send, "t_recv": t_recv, "status": resp.status,
-                    "raw": {"text": text, "logprobs": lps, "completion_tokens": comp_toks},
-                    "answer": answer, "error": err,
-                }
-        except urllib.error.HTTPError as e:
-            return {
-                "tag": args.tag, "id": item_id, "model": args.model,
-                "request_id": e.headers.get("X-Request-Id") if e.headers else None,
-                "x_upstream": e.headers.get("X-Upstream") if e.headers else None,
-                "t_send": t_send, "t_recv": utc_now(), "status": e.code,
-                "raw": None, "answer": None, "error": f"HTTP {e.code}",
-            }
-        except Exception as e:
-            return {
-                "tag": args.tag, "id": item_id, "model": args.model,
-                "request_id": None, "x_upstream": None,
-                "t_send": t_send, "t_recv": utc_now(), "status": 0,
-                "raw": None, "answer": None, "error": str(e),
-            }
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    with ThreadPoolExecutor(max_workers=args.concurrency) as ex, open(args.out, "w") as out_f:
-        for rec in ex.map(eval_one, ordered):
-            out_f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            out_f.flush()
-    print(f"Wrote {len(ordered)} Track B predictions to {args.out}")
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--split", choices=("val", "hidden"), required=True)
+    parser.add_argument("--model", choices=("baseline", "trained"), required=True)
+    parser.add_argument("--tag", default=TAG)
+    parser.add_argument("--nonce", default=NONCE)
+    parser.add_argument("--url", default="http://127.0.0.1:8080/v1/chat/completions")
+    parser.add_argument("--api-key", default=os.environ.get("AI_API_KEY", "mock-dev-key"))
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "ai/data")
+    parser.add_argument("--manifest", type=Path, default=Path("/data/hidden_eval_p05/manifest.csv"))
+    parser.add_argument("--input-dir", type=Path, default=Path("/data/hidden_eval_p05"))
+    parser.add_argument("--results-dir", type=Path, default=Path.home() / "hw/results")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--concurrency", type=int, default=4)
+    args = parser.parse_args()
+    if args.concurrency < 1:
+        parser.error("--concurrency must be positive")
+    if args.split == "val":
+        rows = load_validation(args.data_dir / "split.json", args.data_dir / "val.jsonl")
+        default_out = args.results_dir / "train" / f"val_predictions_{args.model}.jsonl"
+    else:
+        rows = load_hidden(args.manifest, args.input_dir, args.nonce)
+        quality = args.results_dir / "quality"
+        quality.mkdir(parents=True, exist_ok=True)
+        # Preserve an exact copy of the ordered-source manifest as required.
+        (quality / "manifest.csv").write_bytes(args.manifest.read_bytes())
+        filename = "baseline_predictions.jsonl" if args.model == "baseline" else "predictions.jsonl"
+        default_out = quality / filename
+    records = asyncio.run(evaluate(rows, args))
+    out = args.out or default_out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8", newline="\n") as stream:
+        for record in records:
+            stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+    print(f"Wrote {len(records)} {args.split} predictions to {out}")
 
 
 if __name__ == "__main__":

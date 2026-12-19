@@ -46,6 +46,8 @@ export async function ensureDb() {
         );
 
         ALTER TABLE items ADD COLUMN IF NOT EXISTS input_text TEXT;
+        ALTER TABLE items ADD COLUMN IF NOT EXISTS ttft_ms INTEGER;
+        ALTER TABLE items ADD COLUMN IF NOT EXISTS reply TEXT;
 
         CREATE TABLE IF NOT EXISTS overrides (
           id SERIAL PRIMARY KEY,

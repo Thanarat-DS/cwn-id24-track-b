@@ -1,0 +1,27 @@
+$ playwright-cli fill [data-testid=login-username] staff1
+$ playwright-cli fill [data-testid=login-password] Hw-test-pass
+$ playwright-cli click [data-testid=login-submit]
+
+### CH-3.1 please [[REFUND:90:120]] refund
+$ playwright-cli fill [data-testid=submit-text] please [[REFUND:90:120]] refund
+$ playwright-cli click [data-testid=submit-send]
+12722 'please [[REFUND:90:120]] refund' OK attempts 1 {"intent": "cancel_order", "category": "ORDER", "conf_pct": 90, "reply_len": 120, "reply": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "text_len": 31}
+
+### CH-3.2 [[REFUND:101:120]] refund please
+$ playwright-cli fill [data-testid=submit-text] [[REFUND:101:120]] refund please
+$ playwright-cli click [data-testid=submit-send]
+12723 '[[REFUND:101:120]] refund please' ALERT attempts 1 {"intent": "check_refund_policy", "category": "REFUND", "conf_pct": 100, "reply_len": 120, "reply": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "text_len": 13}
+
+### CH-3.3 [[REFUND:90:120]]   hi
+$ playwright-cli fill [data-testid=submit-text] [[REFUND:90:120]]   hi
+$ playwright-cli click [data-testid=submit-send]
+12724 '[[REFUND:90:120]]   hi' INVALID attempts 1 {"intent": "check_refund_policy", "category": "REFUND", "conf_pct": 90, "reply_len": 120, "reply": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "text_len": 2}
+
+### CH-3.4 [[ORDER:90:0]] where is it
+$ playwright-cli fill [data-testid=submit-text] [[ORDER:90:0]] where is it
+$ playwright-cli click [data-testid=submit-send]
+12725 '[[ORDER:90:0]] where is it' WARN attempts 1 {"intent": "cancel_order", "category": "ORDER", "conf_pct": 90, "reply_len": 0, "reply": "", "text_len": 11}
+$ playwright-cli eval "() => [...document.querySelectorAll("[data-testid=result-row]")].map(e=>[e.dataset.item,e.dataset.status,e.dataset.unit].join(" ")).join(" | ")"
+"1 WARN U1 | 1 INVALID U1 | 1 ALERT U1 | 1 OK U1"
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"0 ตัวอักษร ttft=207"

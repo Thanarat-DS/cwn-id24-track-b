@@ -5,7 +5,7 @@ import { startDispatcher } from "../../../lib/dispatcher.js";
 
 const COLS = `id, batch_id, item_name, unit, urgent, status, original_status, seq, attempts,
   upstream, request_id, width, height, (image_data IS NOT NULL) AS has_image,
-  raw_json, answer_json, error_text, input_text, submitted_by, created_at, updated_at`;
+  raw_json, answer_json, reply, ttft_ms, error_text, input_text, submitted_by, created_at, updated_at`;
 
 export async function GET() {
   await ensureDb();
@@ -27,7 +27,15 @@ export async function GET() {
     res = await pool.query(`SELECT ${COLS} FROM items ORDER BY id DESC LIMIT 1000`);
   }
 
-  return NextResponse.json({ items: res.rows, user });
+  const items = res.rows.map((item) => {
+    if (!item.answer_json) return item;
+    const text = String(item.input_text || "").replace(/^\[\[[^:\]]+:\d+:\d+\]\] /, "").trim();
+    return {
+      ...item,
+      answer_json: { ...item.answer_json, reply: item.reply || "", text_len: Array.from(text).length },
+    };
+  });
+  return NextResponse.json({ items, user });
 }
 
 export async function DELETE() {

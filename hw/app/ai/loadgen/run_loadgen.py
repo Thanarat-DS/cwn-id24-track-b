@@ -1,253 +1,203 @@
 #!/usr/bin/env python3
-"""
-Track B: Closed-loop Streaming Load Generator & Failover Tester (hw_checker K7, K8, K10, K11 compliant).
-- Levels: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
-- stream=True, temperature=0, stream_options={"include_usage": True}
-- Measures ttft_ms (p95), speed_tps (p5), tokens_per_s, error_rate, stream_broken.
-- Failover: 90s, stops GPU 1 (port 8002) at t=30s.
-"""
+"""Closed-loop streaming load generator for SupportTriage serving (C3)."""
+from __future__ import annotations
+
 import argparse
-import base64
+import asyncio
 import csv
 import hashlib
 import json
 import math
 import os
+import shutil
 import subprocess
-import threading
+import sys
 import time
-import urllib.error
-import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
 
-LEVELS_B = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ai.common.prompt import build_messages
+from ai.eval.stream_client import stream_chat
+
+LEVELS = (1, 2, 4, 8, 16, 32, 64, 128, 256, 512)
+DEFAULT_NONCE = "hjtve19osqrc"
+DEFAULT_TAG = "hw-24b-hjtve1"
+SERVE_SCRIPT = ROOT / "ai/serve/launch_vllm_2gpu.sh"
+# NGINX re-reads the file it was started with: `-s reload -c other.conf` does not switch files.
+NGINX_ACTIVE = ROOT / "ai/serve/nginx_active.conf"
 
 
-def utc_from_ts(ts: float) -> str:
-    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+def utc(ts: float | None) -> str | None:
+    if ts is None:
+        return None
+    return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def nearest_rank(xs: list[float], q: float) -> float:
-    if not xs:
+def nearest_rank(values: list[float], q: float) -> float:
+    if not values:
         return 0.0
-    s = sorted(xs)
-    idx = max(0, min(len(s) - 1, math.ceil(q * len(s)) - 1))
-    return s[idx]
+    ordered = sorted(values)
+    return ordered[max(0, min(len(ordered) - 1, math.ceil(q * len(ordered)) - 1))]
 
 
-def compute_order(nonce: str, ids: list[str]) -> list[str]:
-    return sorted(ids, key=lambda i: hashlib.sha256(f"{nonce}:{i}".encode()).hexdigest())
+def capacity_from_levels(levels: list[dict[str, Any]]) -> int:
+    return max((int(row["n"]) for row in levels if row["pass"]), default=0)
 
 
-def load_payloads(manifest: str, input_dir: str, input_type: str, nonce: str, vllm_model: str, max_tokens: int) -> list[tuple[str, bytes]]:
-    with open(manifest) as f:
-        ids = [r["id"] for r in csv.DictReader(f)]
-    ordered = compute_order(nonce, ids)
-    out = []
-    for item_id in ordered:
-        for ext in ["", ".txt", ".jpg", ".jpeg", ".png"]:
-            p = os.path.join(input_dir, item_id + ext)
-            if os.path.isfile(p):
-                if input_type == "text":
-                    msgs = [{"role": "user", "content": open(p, encoding="utf-8").read().strip()}]
-                else:
-                    b64 = base64.b64encode(open(p, "rb").read()).decode()
-                    mime = "image/png" if p.lower().endswith(".png") else "image/jpeg"
-                    msgs = [{"role": "user", "content": [
-                        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
-                        {"type": "text", "text": "Respond in JSON."},
-                    ]}]
-                payload = json.dumps({
-                    "model": vllm_model, "messages": msgs,
-                    "temperature": 0, "max_tokens": max_tokens,
-                    "stream": True, "stream_options": {"include_usage": True},
-                }).encode()
-                out.append((item_id, payload))
-                break
-    return out
+def next_failure_count(previous: int, passed: bool) -> int:
+    return 0 if passed else previous + 1
 
 
-def run_level(config: str, n: int, run_idx: int, duration_s: float, warmup_s: float,
-              items: list[tuple[str, bytes]], url: str, api_key: str, tag: str, out_path: str) -> list[dict]:
-    level_start_ts = time.time()
-    level_start_iso = utc_from_ts(level_start_ts)
-    end_ts = level_start_ts + warmup_s + duration_s
-    lock = threading.Lock()
-    records = []
+def ordered_ids(ids: list[str], nonce: str) -> list[str]:
+    return sorted(ids, key=lambda item: hashlib.sha256(f"{nonce}:{item}".encode()).hexdigest())
 
-    def worker(u: int):
+
+def load_items(manifest: str, input_dir: str, nonce: str) -> list[tuple[str, list[dict[str, str]]]]:
+    with open(manifest, encoding="utf-8", newline="") as stream:
+        ids = [str(row["id"]) for row in csv.DictReader(stream)]
+    items = []
+    for item_id in ordered_ids(ids, nonce):
+        prompt_path = Path(input_dir) / f"{item_id}.txt"
+        message = prompt_path.read_text(encoding="utf-8").strip()
+        items.append((item_id, build_messages(message)))
+    if not items:
+        raise ValueError("input manifest has no prompts")
+    return items
+
+
+def append_records(path: str, records: list[dict[str, Any]]) -> None:
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8", newline="\n") as stream:
+        for record in records:
+            stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+async def run_level(config: str, n: int, run: int, duration: float, warmup: float,
+                    items: list[tuple[str, list[dict[str, str]]]], url: str, api_key: str,
+                    model: str, tag: str,
+                    level_start: float | None = None) -> tuple[list[dict[str, Any]], float]:
+    level_start = time.time() if level_start is None else level_start
+    stop_at = level_start + warmup + duration
+    records: list[dict[str, Any]] = []
+    lock = asyncio.Lock()
+
+    async def worker(user: int) -> None:
         j = 0
-        while time.time() < end_ts:
-            item_id, payload = items[(u + j) % len(items)]
+        while time.time() < stop_at:
+            item_id, messages = items[(user + j) % len(items)]
             j += 1
-            t0 = time.time()
-            t_first = None
-            req_id = up = err = None
-            status = 0
-            comp_toks = 0
-            saw_done = False
-            try:
-                req = urllib.request.Request(
-                    url, data=payload,
-                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-                )
-                with urllib.request.urlopen(req, timeout=60) as resp:
-                    status = resp.status
-                    req_id = resp.headers.get("X-Request-Id")
-                    up = resp.headers.get("X-Upstream")
-                    for raw_line in resp:
-                        line = raw_line.decode("utf-8", errors="ignore").strip()
-                        if not line.startswith("data:"):
-                            continue
-                        data_str = line[5:].strip()
-                        if data_str == "[DONE]":
-                            saw_done = True
-                            break
-                        if t_first is None:
-                            t_first = time.time()
-                        try:
-                            chunk = json.loads(data_str)
-                            if chunk.get("usage") and chunk["usage"].get("completion_tokens"):
-                                comp_toks = int(chunk["usage"]["completion_tokens"])
-                            elif chunk.get("choices") and chunk["choices"][0].get("delta", {}).get("content"):
-                                comp_toks += 1
-                        except Exception:
-                            pass
-            except urllib.error.HTTPError as e:
-                status = e.code
-                err = f"HTTP {e.code}"
-                if e.headers:
-                    req_id = e.headers.get("X-Request-Id")
-                    up = e.headers.get("X-Upstream")
-            except Exception as e:
-                err = str(e)
-            t1 = time.time()
-            stream_broken = (t_first is not None) and (not saw_done)
-            if not err and (not saw_done or comp_toks < 2):
-                err = "stream_broken" if stream_broken else f"completion_tokens={comp_toks}<2"
-            rec = {
-                "tag": tag, "config": config, "n": n, "run": run_idx,
-                "user": u, "item_id": item_id, "level_start": level_start_iso,
-                "t_start": utc_from_ts(t0), "t_first": utc_from_ts(t_first) if t_first else None,
-                "t_end": utc_from_ts(t1), "status": status,
-                "request_id": req_id, "x_upstream": up, "error": err,
-                "completion_tokens": comp_toks, "stream_broken": stream_broken,
-                "_t0": t0, "_tf": t_first, "_t1": t1,
-            }
-            with lock:
-                records.append(rec)
+            result = await stream_chat(messages, model, url=url, api_key=api_key, timeout=60)
+            t_start = result["t_send"]
+            first = result["t_first"]
+            end = result["t_end"]
+            tokens = result["completion_tokens"]
+            status = int(result["status"] or 0)
+            broken = bool(result["stream_broken"])
+            error = result["error"]
+            if status != 200 and not error:
+                error = f"HTTP {status}"
+            if status == 200 and not broken and (tokens is None or int(tokens) < 2):
+                error = f"completion_tokens={tokens}<2"
+            # Use the millisecond timestamps that go into the raw file, so a recomputation matches (K10).
+            t_start, first, end = (None if ts is None else _parse_utc(utc(ts)) for ts in (t_start, first, end))
+            ttft = (first - t_start) * 1000 if first is not None else None
+            speed = ((int(tokens) - 1) / max(end - first, 0.001)
+                     if tokens is not None and int(tokens) >= 1 and first is not None else None)
+            record = {"tag": tag, "config": config, "n": n, "run": run,
+                      "user": user, "item_id": item_id, "level_start": utc(level_start),
+                      "t_start": utc(result["t_send"]), "t_first": utc(result["t_first"]),
+                      "t_end": utc(result["t_end"]),
+                      "ttft_ms": ttft, "speed_tps": speed,
+                      "completion_tokens": tokens, "stream_broken": broken,
+                      "status": status, "request_id": result["request_id"],
+                      "x_upstream": result["x_upstream"], "error": error}
+            async with lock:
+                records.append(record)
 
-    threads = [threading.Thread(target=worker, args=(u,), daemon=True) for u in range(n)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
-
-    with open(out_path, "a") as f:
-        for r in records:
-            f.write(json.dumps({k: v for k, v in r.items() if not k.startswith("_")}) + "\n")
-    return records
+    await asyncio.gather(*(worker(user) for user in range(n)))
+    return records, level_start
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", required=True, choices=["c1", "c2", "c3", "failover"])
-    ap.add_argument("--nonce", required=True)
-    ap.add_argument("--tag", required=True)
-    ap.add_argument("--vllm-model", required=True)
-    ap.add_argument("--manifest", required=True)
-    ap.add_argument("--input-dir", required=True)
-    ap.add_argument("--input-type", choices=["text", "image"], default="text")
-    ap.add_argument("--max-tokens", type=int, default=128)
-    ap.add_argument("--out-dir", default=os.path.expanduser("~/hw/results/serving"))
-    ap.add_argument("--url", default="http://127.0.0.1:8080/v1/chat/completions")
-    ap.add_argument("--api-key", default=os.environ.get("AI_API_KEY", "mock-dev-key"))
-    ap.add_argument("--slo-ttft-ms", type=float, default=2000.0)
-    ap.add_argument("--slo-speed-tps", type=float, default=15.0)
-    ap.add_argument("--failover-n", type=int, default=8)
-    args = ap.parse_args()
+def summarize_level(records: list[dict[str, Any]], start: float, n: int, run: int,
+                    slo_ttft: float, slo_speed: float) -> dict[str, Any]:
+    start = _parse_utc(utc(start))
+    measured = [row for row in records if start + 10 <= _parse_utc(row["t_start"]) < start + 70]
+    good = [row for row in measured if row["status"] == 200 and not row["error"] and
+            not row["stream_broken"] and row["completion_tokens"] is not None and
+            row["completion_tokens"] >= 2 and row["ttft_ms"] is not None and row["speed_tps"] is not None]
+    errors = len(measured) - len(good)
+    error_pct = 100 * errors / len(measured) if measured else 100.0
+    ttft = nearest_rank([row["ttft_ms"] for row in good], .95)
+    speed = nearest_rank([row["speed_tps"] for row in good], .05)
+    passed = bool(good) and ttft <= slo_ttft and speed >= slo_speed and error_pct < 1
+    return {"n": n, "run": run, "requests": len(measured), "error_rate_pct": round(error_pct, 4),
+            "ttft_p95_ms": round(ttft, 2), "speed_p5_tps": round(speed, 2),
+            "throughput_rps": round(len(good) / 60, 3),
+            "tokens_per_s": round(sum(row["completion_tokens"] for row in good) / 60, 2),
+            "pass": passed}
 
+
+def _parse_utc(value: str) -> float:
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+
+
+def switch_config(config: str) -> None:
+    subprocess.run(["bash", str(SERVE_SCRIPT), config], check=True)
+    conf = ROOT / "ai/serve" / ("nginx.conf" if config == "c3" else f"nginx_{config}.conf")
+    staged = NGINX_ACTIVE.with_suffix(".tmp")
+    shutil.copyfile(conf, staged)
+    subprocess.run(["nginx", "-t", "-c", str(staged)], check=True)
+    staged.replace(NGINX_ACTIVE)
+    subprocess.run(["nginx", "-s", "reload", "-c", str(NGINX_ACTIVE)], check=True)
+    time.sleep(2)  # old workers keep accepting for a moment after the signal
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", required=True, choices=("c1", "c2", "c3"))
+    parser.add_argument("--nonce", default=DEFAULT_NONCE)
+    parser.add_argument("--tag", default=DEFAULT_TAG)
+    parser.add_argument("--model", default="trained")
+    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--input-dir", required=True)
+    parser.add_argument("--out-dir", default=os.path.expanduser("~/hw/results/serving"))
+    parser.add_argument("--url", default="http://127.0.0.1:8080/v1/chat/completions")
+    parser.add_argument("--api-key", default=os.environ.get("AI_API_KEY", "mock-dev-key"))
+    parser.add_argument("--slo-ttft-ms", type=float, default=2000)
+    parser.add_argument("--slo-speed-tps", type=float, default=15)
+    parser.add_argument("--no-switch", action="store_true", help="do not ask B06 serving script to switch config")
+    args = parser.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
+    if not args.no_switch:
+        switch_config(args.mode)
+    items = load_items(args.manifest, args.input_dir, args.nonce)
     raw_path = os.path.join(args.out_dir, "loadgen_raw.jsonl")
-    sum_path = os.path.join(args.out_dir, "summary.json")
-    summary = json.load(open(sum_path)) if os.path.isfile(sum_path) else {
-        "slo": {"ttft_p95_ms": args.slo_ttft_ms, "speed_p5_tps": args.slo_speed_tps, "error_rate_pct": 1.0}
-    }
-
-    items = load_payloads(args.manifest, args.input_dir, args.input_type, args.nonce, args.vllm_model, args.max_tokens)
-
-    if args.mode in ("c1", "c2", "c3"):
-        levels_out = []
-        consec_fail = 0
-        cap = 0
-        for n in LEVELS_B:
-            t_lvl = time.time()
-            recs = run_level(args.mode, n, 1, 60.0, 10.0, items, args.url, args.api_key, args.tag, raw_path)
-            w0, w1 = t_lvl + 10.0, t_lvl + 70.0
-            counted = [r for r in recs if w0 <= r["_t0"] < w1]
-            ok = [r for r in counted if r["status"] == 200 and not r["error"] and r["_tf"] is not None]
-            errs = len(counted) - len(ok)
-            err_pct = (errs / len(counted) * 100.0) if counted else 100.0
-            ttfts = [(r["_tf"] - r["_t0"]) * 1000.0 for r in ok]
-            speeds = [(r["completion_tokens"] - 1) / max(r["_t1"] - r["_tf"], 0.001) for r in ok]
-            ttft_p95 = nearest_rank(ttfts, 0.95)
-            speed_p5 = nearest_rank(speeds, 0.05)
-            toks_s = sum(r["completion_tokens"] for r in ok) / 60.0
-            passed = (len(ok) > 0) and (ttft_p95 <= args.slo_ttft_ms) and (speed_p5 >= args.slo_speed_tps) and (err_pct < 1.0)
-            st = {
-                "n": n, "run": 1, "requests": len(counted),
-                "error_rate_pct": round(err_pct, 4),
-                "ttft_p95_ms": round(ttft_p95, 2),
-                "speed_p5_tps": round(speed_p5, 2),
-                "throughput_rps": round(len(ok) / 60.0, 3),
-                "tokens_per_s": round(toks_s, 2),
-                "pass": passed,
-            }
-            levels_out.append(st)
-            print(f"[{args.mode}] N={n} -> ttft_p95={st['ttft_p95_ms']}ms speed_p5={st['speed_p5_tps']}tps err={st['error_rate_pct']}% pass={passed}", flush=True)
-            if passed:
-                cap = n
-                consec_fail = 0
-            else:
-                consec_fail += 1
-                if consec_fail >= 2:
-                    break
-        summary[args.mode] = {"capacity": cap, "levels": levels_out}
-    else:
-        t0 = time.time()
-        stop_holder = {}
-
-        def killer():
-            time.sleep(30.0)
-            stop_holder["stop"] = time.time()
-            subprocess.run(["bash", "-c", "fuser -k 8002/tcp || pkill -f 'port 8002' || true"])
-
-        threading.Thread(target=killer, daemon=True).start()
-        recs = run_level("failover", args.failover_n, 1, 90.0, 0.0, items, args.url, args.api_key, args.tag, raw_path)
-        stop_ts = stop_holder.get("stop", t0 + 30.0)
-        def cnt_win(a, b):
-            w = [r for r in recs if t0 + a <= r["_t0"] < t0 + b]
-            e = sum(1 for r in w if r["status"] != 200 or r["error"])
-            sb = sum(1 for r in w if r["stream_broken"])
-            return e, sb
-        e0, sb0 = cnt_win(0, 30)
-        e1, sb1 = cnt_win(30, 40)
-        e2, sb2 = cnt_win(40, 90)
-        summary["failover"] = {
-            "n_users": args.failover_n,
-            "errors_0_30": e0, "errors_30_40": e1, "errors_40_90": e2,
-            "stream_broken_0_30": sb0, "stream_broken_30_40": sb1, "stream_broken_40_90": sb2,
-            "pass": e2 == 0,
-        }
-        timeline = {
-            "tag": args.tag, "t0_utc": utc_from_ts(t0), "stop_utc": utc_from_ts(stop_ts),
-            "restart_utc": utc_from_ts(time.time()),
-            "stopped_upstreams": ["127.0.0.1:8002"], "n_users": args.failover_n,
-        }
-        json.dump(timeline, open(os.path.join(args.out_dir, "failover_timeline.json"), "w"), indent=2)
-
-    json.dump(summary, open(sum_path, "w"), indent=2)
-    print(f"Updated {sum_path}")
+    summary_path = os.path.join(args.out_dir, "summary.json")
+    summary = json.load(open(summary_path, encoding="utf-8")) if os.path.isfile(summary_path) else {
+        "slo": {"ttft_p95_ms": args.slo_ttft_ms, "speed_p5_tps": args.slo_speed_tps, "error_rate_pct": 1.0}}
+    levels = []
+    capacity = 0
+    consecutive_failures = 0
+    for n in LEVELS:
+        records, start = asyncio.run(run_level(args.mode, n, 1, 60, 10, items, args.url,
+                                               args.api_key, args.model, args.tag))
+        append_records(raw_path, records)
+        level = summarize_level(records, start, n, 1, args.slo_ttft_ms, args.slo_speed_tps)
+        levels.append(level)
+        print(f"[{args.mode}] N={n} pass={level['pass']}", flush=True)
+        consecutive_failures = next_failure_count(consecutive_failures, level["pass"])
+        capacity = capacity_from_levels(levels)
+        if consecutive_failures >= 2:
+            break
+    summary[args.mode] = {"capacity": capacity, "levels": levels}
+    with open(summary_path, "w", encoding="utf-8") as stream:
+        json.dump(summary, stream, indent=2)
+    print(f"Updated {summary_path}")
 
 
 if __name__ == "__main__":

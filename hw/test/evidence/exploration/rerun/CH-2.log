@@ -1,0 +1,59 @@
+$ playwright-cli fill [data-testid=login-username] staff1
+$ playwright-cli fill [data-testid=login-password] Hw-test-pass
+$ playwright-cli click [data-testid=login-submit]
+
+### CH-2.1 เปิดหน้าตอนยัง QUEUED แล้วปล่อยคิว
+201
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"0 ตัวอักษร ttft="
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"100 ตัวอักษร ttft=231"
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"300 ตัวอักษร ttft=231"
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"300 ตัวอักษร ttft=231"
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"300 ตัวอักษร ttft=231"
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"300 ตัวอักษร ttft=231"
+$ playwright-cli eval "() => document.querySelector("strong").innerText"
+"OK"
+
+### CH-2.2 รีโหลดกลางทาง (คำตอบ 1,000 ตัวอักษร ให้ยังสตรีมอยู่หลังรีโหลด)
+201
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"150 ตัวอักษร ttft=210"
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"380 ตัวอักษร ttft=210"
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"1000 ตัวอักษร ttft=210"
+
+### CH-2.3 เปิด 2 แท็บพร้อมกัน
+201
+$ playwright-cli tab-new http://127.0.0.1:3431/results/12720
+$ playwright-cli eval "() => 'แท็บ 2: ' + (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"แท็บ 2: 160 ตัวอักษร ttft=207"
+$ playwright-cli tab-select 0
+$ playwright-cli eval "() => 'แท็บ 1: ' + (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"แท็บ 1: 300 ตัวอักษร ttft=207"
+$ playwright-cli eval "() => 'แท็บ 1: ' + (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"แท็บ 1: 300 ตัวอักษร ttft=207"
+$ playwright-cli tab-select 1
+$ playwright-cli eval "() => 'แท็บ 2: ' + (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"แท็บ 2: 300 ตัวอักษร ttft=207"
+$ playwright-cli tab-close 1
+
+### CH-2.4 เปิดหลังงานเสร็จ
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"300 ตัวอักษร ttft=207"
+
+### CH-2.5 รีสตาร์ตเว็บขณะเปิดหน้าค้างไว้
+201
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"140 ตัวอักษร ttft=206"
+ Container trackb-web-1 Started 
+4 รายการ {'OK': 4}
+$ playwright-cli eval "() => (e=>e ? e.innerText.replace(/[^x]/g,"").length+" ตัวอักษร ttft="+e.dataset.ttftMs : "ไม่มีช่อง reply-draft")(document.querySelector("[data-testid=reply-draft]"))"
+"300 ตัวอักษร ttft=206"
+$ playwright-cli eval "() => document.querySelector("strong").innerText"
+"OK"

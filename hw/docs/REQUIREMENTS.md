@@ -3,7 +3,7 @@
 > **โปรเจกต์:** SupportTriage — จัดหมวดคำขอความช่วยเหลือและร่างคำตอบ (แทร็ก B)  
 > **ผู้สอบ:** เลขผู้สอบ `24` · รหัสพนักงาน `33634` · ชื่อ-นามสกุล `ธนรัฐ ศรีหาผล` · Repository `cwn-id24-track-b`  
 > **ป้ายเครื่อง:** `hw-24b-hjtve1` *(nonce `hjtve19osqrc` · SEED `3087661545`)*  
-> **อ้างอิง:** [README.md](../../../../README.md) · [05_supporttriage.md](../../../../problems/05_supporttriage.md) · [USER-STORIES.md](USER-STORIES.md)
+> **อ้างอิง:** [README.md](https://github.com/Tuchsanai/Teaching_CWN2026/blob/main/05_Final_Homework/README.md) · [05_supporttriage.md](https://github.com/Tuchsanai/Teaching_CWN2026/blob/main/05_Final_Homework/problems/05_supporttriage.md) · [USER-STORIES.md](USER-STORIES.md)
 
 ---
 

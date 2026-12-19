@@ -49,3 +49,6 @@ hw/app/logs/*.log
 .DS_Store
 __MACOSX/
 Thumbs.db
+
+# --- ข้อมูลที่ make_split.py สร้างใหม่ได้ ---
+hw/app/ai/data/*.jsonl

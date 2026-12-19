@@ -3,7 +3,7 @@
 > **โปรเจกต์:** SupportTriage — ระบบจัดหมวดคำขอความช่วยเหลือและร่างคำตอบภาษาอังกฤษด้วย LLM (`Qwen/Qwen3-4B-Instruct-2507` + LoRA/QLoRA)  
 > **ผู้สอบ:** เลขผู้สอบ `24` · รหัสพนักงาน `33634` · ชื่อ-นามสกุล `ธนรัฐ ศรีหาผล` · แทร็ก `B` · Repository `cwn-id24-track-b`  
 > **ป้ายเครื่อง:** `hw-24b-hjtve1` *(nonce `hjtve19osqrc` · SEED `3087661545`)*  
-> **แหล่งอ้างอิง:** [บทสัมภาษณ์ลูกค้า SupportTriage (หัวข้อ 1.1)](../../../../problems/05_supporttriage.md#11-บทสัมภาษณ์ลูกค้า) และ [โจทย์กลาง](../../../../README.md)
+> **แหล่งอ้างอิง:** [บทสัมภาษณ์ลูกค้า SupportTriage (หัวข้อ 1.1)](https://github.com/Tuchsanai/Teaching_CWN2026/blob/main/05_Final_Homework/problems/05_supporttriage.md#11-บทสัมภาษณ์ลูกค้า) และ [โจทย์กลาง](https://github.com/Tuchsanai/Teaching_CWN2026/blob/main/05_Final_Homework/README.md)
 
 ---
 

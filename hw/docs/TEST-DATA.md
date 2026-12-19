@@ -1,7 +1,7 @@
 # Test Data Specification · โจทย์ 5 · SupportTriage
 
 > **จุดประสงค์:** กำหนดข้อมูลทดสอบทุกค่าขอบของกติกาเฉพาะข้อ (**R1–R4**), ลำดับความสำคัญ (**G7**), การสตรีม SSE (`TC-SSE-1`), พฤติกรรมโหมดจำลอง/ข้อผิดพลาด, และกติกากลาง (**G1–G12**) เพื่อใช้สร้างชุดทดสอบอัตโนมัติ (Unit Test + Playwright E2E) ในโหมดจำลอง (`AI_MODE=mock`)  
-> **อ้างอิง:** [05_supporttriage.md §4, §5, §9](../../../../problems/05_supporttriage.md) · [REQUIREMENTS.md](REQUIREMENTS.md)
+> **อ้างอิง:** [05_supporttriage.md §4, §5, §9](https://github.com/Tuchsanai/Teaching_CWN2026/blob/main/05_Final_Homework/problems/05_supporttriage.md) · [REQUIREMENTS.md](REQUIREMENTS.md)
 
 ---
 
@@ -62,3 +62,12 @@
 
 1. **V15 (Load Balancing 2 Upstreams):** ส่งชุดข้อความปกติขนาด 30 บรรทัด (`[[ORDER:90:20]] lb check #01` … `#30`) หลัง `POST /api/test/reset` → รอจนเสร็จครบ 30 รายการ → ตรวจ `/telemetry` ว่า `upstream-row` ทั้ง 2 แถวมี `data-count > 0` และตรวจ `hw/app/logs/nginx_access.log` ว่ามี `$upstream_addr` ครบ 2 ที่อยู่
 2. **V16 (Passive Failover):** รัน `docker compose stop mock-ai-1` → รอ 10 วินาที → ส่งชุดข้อความ 20 บรรทัด (`[[ORDER:90:20]] failover check #01` … `#20`) → รอจนเสร็จครบ 20 รายการ → ทุกรายการต้องได้สถานะสุดท้ายที่ไม่ใช่ `ERROR` (`OK` ครบ 20 รายการ) และเปิด `mock-ai-1` กลับคืนหลังจบการทดสอบ
+
+### คำเพิ่มในข้อความสำหรับค่าขอบของ G5
+
+| คำในข้อความ | สิ่งที่ mock ทำ | ใช้ใน |
+|---|---|---|
+| `fail1` | ล้มเฉพาะครั้งแรก | TC-G5-4 |
+| `slowNN` เช่น `slow59` | ครั้งแรกตอบจบเมื่อครบ NN วินาที ครั้งต่อไปตอบตามปกติ | TC-G5-5 |
+
+mock ยังเก็บคำขอล่าสุดไว้ที่ `GET /last-request` ซึ่งเข้าถึงได้เฉพาะภายในเครือข่ายของ Docker ใช้ใน TC-AI-1

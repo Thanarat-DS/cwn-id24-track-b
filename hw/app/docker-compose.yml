@@ -28,8 +28,9 @@ services:
   nginx:
     image: nginx:1.27-alpine
     depends_on:
-      - mock-ai-0
-      - mock-ai-1
+      # NGINX resolves upstream names only at startup, so restart it when a mock is recreated.
+      mock-ai-0: {condition: service_started, restart: true}
+      mock-ai-1: {condition: service_started, restart: true}
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./logs:/var/log/nginx
@@ -42,13 +43,14 @@ services:
       nginx:
         condition: service_started
     ports:
-      - "3430:3430"
+      - "${WEB_PORT:-3430}:3430"
     environment:
       PORT: "3430"
       DATABASE_URL: "${DATABASE_URL:-postgresql://postgres:postgres@db:5432/hw}"
       AI_MODE: "${AI_MODE:-mock}"
       AI_BASE_URL: "${AI_BASE_URL:-http://nginx:8080}"
       AI_API_KEY: "${AI_API_KEY:-mock-dev-key}"
+      AI_MODEL: "${AI_MODEL:-trained}"
       ENABLE_TEST_API: "${ENABLE_TEST_API:-1}"
       AUTO_LOGIN_USER: "${AUTO_LOGIN_USER:-}"
       TEST_KEY: "${TEST_KEY:-hw-test-key}"

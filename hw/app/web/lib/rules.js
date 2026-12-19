@@ -72,6 +72,11 @@ export function evaluateRoadCount(answer, _shortSide, bugMode = isBugMode()) {
   return ["OK", "WARN", "ALERT"][rank];
 }
 
+// Mock mode only: drop the `[[CATEGORY:conf:len]] ` prefix, which never counts toward L or the 500 limit.
+export function stripMockPrefix(text) {
+  return String(text || "").replace(/^\[\[[^:\]]+:\d+:\d+\]\] /, "");
+}
+
 export function unicodeLength(str) {
   return Array.from(String(str || "").trim()).length;
 }

@@ -1,0 +1,22 @@
+
+### CH-4.1 คิวค้าง 190 แล้วส่งชุด 10 ข้อความพร้อมกัน 8 คำขอ
+      6 201
+201
+$ curl ส่งชุด 10 ข้อความ × 8 คำขอพร้อมกัน
+      1 201
+      7 429
+ค้างในคิว: 200
+
+### CH-4.2 ส่ง 30 ข้อความแล้วรีสตาร์ตเว็บกลางทาง
+201
+30 รายการ {'QUEUED': 22, 'PROCESSING': 4, 'OK': 4}
+ Container trackb-web-1 Started 
+30 รายการ {'QUEUED': 22, 'PROCESSING': 4, 'OK': 4}
+30 รายการ {'OK': 30}
+
+### CH-4.3 หยุด mock ทั้ง 2 ตัวแล้วส่ง 1 ข้อความ
+ Container trackb-mock-ai-0-1 Stopped 
+201
+12201 'where is my order' ERROR attempts 3 null
+{"status":"ok"}
+ Container trackb-mock-ai-0-1 Started 

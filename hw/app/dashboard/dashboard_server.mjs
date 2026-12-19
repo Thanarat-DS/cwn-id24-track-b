@@ -3,15 +3,15 @@
  * Live Training Dashboard (1280x720, 4 panels) — reusable for ALL 10 problems (Track A & Track B).
  *
  * Panels per README.md:
- *   1 (Top-Left)     : Latest screenshot of Vast.ai Instances (with CSS blur applied by capture script)
- *   2 (Top-Right)    : Live nvidia-smi of GPU 0 & GPU 1 (util %, VRAM used/total, temp, power) <= 5s
+ *   1 (Top-Left)     : Latest screenshot of Modal Apps (with CSS blur applied by capture script)
+ *   2 (Top-Right)    : Live vLLM on GPU 0 & GPU 1 (util %, VRAM used/total, temp, power) <= 5s
  *   3 (Bottom-Left)  : Live SVG charts of train_loss, val_loss, val_metric from train-log.csv & val-log.csv
  *   4 (Bottom-Right) : Eval progress (completed / total, errors, per-upstream counts) from baseline & trained predictions
  *   Header/Corner    : Live UTC clock (seconds), NONCE, short git SHA of ~/evidence, current PHASE
  *
  * Usage:
- *   NONCE=k7m2qx9d4tza TAG=hw-24b-k7m2qx SSH_HOST=root@<vast-ip> SSH_PORT=<port> \
- *     node hw/app/dashboard/dashboard_server.mjs   # run from the repo root
+ *   NONCE=hjtve19osqrc TAG=hw-24b-hjtve1 METRICS_URL=https://<modal-forward-url> \
+ *     node dashboard/dashboard_server.mjs   # run from the app root
  */
 import http from "http";
 import { execFile } from "child_process";
@@ -20,20 +20,16 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-// Default locations, resolved from this file (hw/app/dashboard/ -> repo root); every one can be overridden by its env var.
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+// Default locations, resolved from this file (app/dashboard/ -> app); every one can be overridden by its env var.
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TOOLS_DIR = path.join(REPO_ROOT, ".evidence_tools"); // raw frames / screenshots / videos (gitignored; they go to evidence-live, not main)
-
-const execFileAsync = promisify(execFile);
 
 const PORT = Number(process.env.DASHBOARD_PORT || 3499);
 const NONCE = process.env.NONCE || "hjtve19osqrc";
 const TAG = process.env.TAG || "hw-24b-hjtve1";
-const SSH_HOST = process.env.SSH_HOST || ""; // e.g. root@1.2.3.4
-const SSH_PORT = process.env.SSH_PORT || "22";
-const VAST_SHOT_PATH =
-  process.env.VAST_SHOT_PATH ||
-  path.join(TOOLS_DIR, "latest_vast.jpg");
+const METRICS_URL = (process.env.METRICS_URL || "http://127.0.0.1:9000").replace(/\/$/, "");
+const SECRETS_DIR = path.resolve(REPO_ROOT, "..", "secrets");
+const MODAL_SHOT_PATH = process.env.MODAL_SHOT_PATH || path.join(TOOLS_DIR, "latest_modal.jpg");
 const EXPECTED_EVAL_TOTAL = Number(process.env.EVAL_TOTAL || 200);
 
 let cachedMetrics = {
@@ -49,92 +45,19 @@ let cachedMetrics = {
   last_poll_error: null,
 };
 
-async function pollRemote() {
+async function pollMetrics() {
   cachedMetrics.utc = new Date().toISOString();
-  if (!SSH_HOST) {
-    cachedMetrics.last_poll_error = "SSH_HOST not set (preview mode)";
-    return;
-  }
-  const remoteScript = `
-python3 - << 'PY'
-import csv, json, os, subprocess
-out = {"phase": "unknown", "evidence_sha": "-", "gpus": [], "train_log": [], "val_log": [], "eval_progress": {}}
-try:
-    out["phase"] = open(os.path.expanduser("~/hw/PHASE")).read().strip()
-except Exception:
-    pass
-try:
-    out["evidence_sha"] = subprocess.check_output(
-        ["git", "-C", os.path.expanduser("~/evidence"), "rev-parse", "--short", "HEAD"],
-        text=True, stderr=subprocess.DEVNULL
-    ).strip()
-except Exception:
-    pass
-try:
-    smi = subprocess.check_output(
-        ["/usr/bin/nvidia-smi", "--query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw", "--format=csv,noheader,nounits"],
-        text=True
-    )
-    for line in smi.strip().splitlines():
-        parts = [p.strip() for p in line.split(",")]
-        if len(parts) >= 7:
-            out["gpus"].append({
-                "index": parts[0], "name": parts[1],
-                "util": float(parts[2]), "mem_used": float(parts[3]), "mem_total": float(parts[4]),
-                "temp": float(parts[5]), "power": parts[6]
-            })
-except Exception:
-    pass
-
-def read_csv_tail(p, limit=120):
-    rows = []
-    if os.path.isfile(p):
-        with open(p) as f:
-            for r in csv.DictReader(f):
-                rows.append(r)
-    return rows[-limit:]
-
-out["train_log"] = read_csv_tail(os.path.expanduser("~/hw/results/train/train-log.csv"), 120)
-out["val_log"] = read_csv_tail(os.path.expanduser("~/hw/results/train/val-log.csv"), 60)
-
-def scan_preds(p):
-    res = {"done": 0, "errors": 0, "upstreams": {}}
-    if os.path.isfile(p):
-        with open(p) as f:
-            for line in f:
-                line = line.strip()
-                if not line: continue
-                try:
-                    d = json.loads(line)
-                    res["done"] += 1
-                    if d.get("error"): res["errors"] += 1
-                    u = d.get("x_upstream") or "none"
-                    res["upstreams"][u] = res["upstreams"].get(u, 0) + 1
-                except Exception:
-                    pass
-    return res
-
-out["eval_progress"] = {
-    "baseline": scan_preds(os.path.expanduser("~/hw/results/quality/baseline_predictions.jsonl")),
-    "trained": scan_preds(os.path.expanduser("~/hw/results/quality/predictions.jsonl")),
-}
-print(json.dumps(out))
-PY
-`;
   try {
-    const { stdout } = await execFileAsync(
-      "ssh",
-      ["-p", SSH_PORT, "-o", "ConnectTimeout=4", "-o", "StrictHostKeyChecking=no", SSH_HOST, remoteScript],
-      { timeout: 10_000, maxBuffer: 4 * 1024 * 1024 }
-    );
-    const parsed = JSON.parse(stdout.trim());
+    const response = await fetch(`${METRICS_URL}/metrics`, { signal: AbortSignal.timeout(4500), cache: "no-store" });
+    if (!response.ok) throw new Error(`metrics HTTP ${response.status}`);
+    const parsed = await response.json();
     cachedMetrics = {
       ...cachedMetrics,
       ...parsed,
-      utc: new Date().toISOString(),
-      nonce: NONCE,
-      tag: TAG,
-      eval_progress: { ...parsed.eval_progress, total: EXPECTED_EVAL_TOTAL },
+      utc: parsed.utc || new Date().toISOString(),
+      nonce: parsed.nonce || NONCE,
+      tag: parsed.tag || TAG,
+      eval_progress: { ...cachedMetrics.eval_progress, ...(parsed.eval_progress || {}), total: parsed.eval_progress?.total ?? EXPECTED_EVAL_TOTAL },
       last_poll_error: null,
     };
   } catch (err) {
@@ -142,14 +65,14 @@ PY
   }
 }
 
-setInterval(pollRemote, 4000);
-pollRemote();
+setInterval(pollMetrics, 4000);
+pollMetrics();
 
 const HTML = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Live Training Dashboard · 1280x720</title>
+<title>SupportTriage · hw-24b-hjtve1 Dashboard · 1280x720</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -179,7 +102,7 @@ const HTML = `<!doctype html>
   .bar-fill { height: 100%; background: #22c55e; }
   .bar-mem { background: #38bdf8; }
   .gpu-card { background: #0f172a; border: 1px solid #1e293b; border-radius: 6px; padding: 8px; margin-bottom: 8px; font-size: 12px; }
-  .vast-img { width: 100%; height: 270px; object-fit: contain; background: #020617; border-radius: 4px; }
+  .modal-img { width: 100%; height: 270px; object-fit: contain; background: #020617; border-radius: 4px; }
 </style>
 </head>
 <body>
@@ -192,11 +115,11 @@ const HTML = `<!doctype html>
   </header>
   <div class="grid">
     <div class="panel">
-      <h3><span>1 · Vast.ai Instances (Private Info Blurred)</span><span id="vast-ts"></span></h3>
-      <img id="vast-img" class="vast-img" src="/vast.jpg" alt="Vast.ai Instances" />
+      <h3><span>1 · Modal Apps · hw-24b-hjtve1 (Private Info Blurred)</span><span id="modal-ts"></span></h3>
+      <img id="modal-img" class="modal-img" src="/modal.jpg" alt="Modal Apps" />
     </div>
     <div class="panel">
-      <h3><span>2 · nvidia-smi (2× GPU Live ≤ 5s)</span><span id="poll-err" style="color:#f87171;"></span></h3>
+      <h3><span>2 · vLLM GPU status (2× GPU Live ≤ 5s)</span><span id="poll-err" style="color:#f87171;"></span></h3>
       <div id="gpus"></div>
     </div>
     <div class="panel">
@@ -224,9 +147,9 @@ async function refresh() {
   document.getElementById("nonce").textContent = m.nonce;
   document.getElementById("sha").textContent = m.evidence_sha;
   document.getElementById("phase").textContent = "PHASE: " + m.phase;
-  document.getElementById("utc").textContent = new Date().toISOString().slice(0, 19) + "Z";
+  document.getElementById("utc").textContent = (m.utc || new Date().toISOString()).slice(0, 19) + "Z";
   document.getElementById("poll-err").textContent = m.last_poll_error ? m.last_poll_error.slice(0, 40) : "";
-  document.getElementById("vast-img").src = "/vast.jpg?t=" + Date.now();
+  document.getElementById("modal-img").src = "/modal.jpg?t=" + Date.now();
 
   const gHtml = (m.gpus || []).map(g => {
     const mp = g.mem_total ? Math.round((g.mem_used / g.mem_total) * 100) : 0;
@@ -235,7 +158,7 @@ async function refresh() {
       '<div style="margin-top:4px;">Util: ' + g.util + '%<div class="bar-bg"><div class="bar-fill" style="width:' + g.util + '%"></div></div></div>' +
       '<div style="margin-top:4px;">VRAM: ' + g.mem_used + ' / ' + g.mem_total + ' MB (' + mp + '%)<div class="bar-bg"><div class="bar-fill bar-mem" style="width:' + mp + '%"></div></div></div>' +
       '</div>';
-  }).join("") || '<div style="color:#64748b;">Waiting for nvidia-smi...</div>';
+  }).join("") || '<div style="color:#64748b;">Waiting for Modal GPU metrics...</div>';
   document.getElementById("gpus").innerHTML = gHtml;
 
   const tLoss = (m.train_log || []).map(r => Number(r.train_loss)).filter(v => !isNaN(v));
@@ -256,7 +179,7 @@ async function refresh() {
   const ep = m.eval_progress || {};
   const b = ep.baseline || { done: 0, errors: 0, upstreams: {} };
   const t = ep.trained || { done: 0, errors: 0, upstreams: {} };
-  const tot = ep.total || 200;
+  const tot = ep.total ?? 200;
   document.getElementById("eval-tot").textContent = "Target: " + tot + " items";
   document.getElementById("eval-box").innerHTML =
     '<div><strong>Baseline:</strong> ' + b.done + ' / ' + tot + ' · errors=' + b.errors + '</div>' +
@@ -277,10 +200,10 @@ http
       res.end(JSON.stringify(cachedMetrics));
       return;
     }
-    if (req.url?.startsWith("/vast.jpg")) {
-      if (fs.existsSync(VAST_SHOT_PATH)) {
+    if (req.url?.startsWith("/modal.jpg")) {
+      if (fs.existsSync(MODAL_SHOT_PATH)) {
         res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store" });
-        fs.createReadStream(VAST_SHOT_PATH).pipe(res);
+        fs.createReadStream(MODAL_SHOT_PATH).pipe(res);
       } else {
         res.writeHead(404);
         res.end();

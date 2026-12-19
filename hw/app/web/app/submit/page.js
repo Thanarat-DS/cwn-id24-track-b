@@ -6,6 +6,9 @@ import AppShell from "../../components/AppShell.js";
 const MAX = 30;
 const MAX_URG = 5;
 
+/** One message per line. Only the newline that ends the text is dropped, so a blank line stays and G2 refuses the batch. */
+const toLines = (text) => (text === "" ? [] : text.replace(/\r?\n$/, "").split(/\r?\n/));
+
 export default function SubmitPage() {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -26,7 +29,7 @@ export default function SubmitPage() {
     const extracted = [];
     for (const f of arr) {
       const content = await f.text();
-      const flines = content.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const flines = toLines(content);
       extracted.push(...flines);
     }
     if (extracted.length) {
@@ -35,10 +38,11 @@ export default function SubmitPage() {
     }
   }
 
-  const lines = text.split(/\r?\n/).filter((l) => l.length > 0);
+  const lines = toLines(text);
   const lim = urgent ? MAX_URG : MAX;
   const n = lines.length;
-  const overLen = lines.filter((l) => l.length > 500).length;
+  const overLen = lines.filter((l) => Array.from(l).length > 500).length;
+  const blank = lines.filter((l) => l.trim() === "").length;
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -160,6 +164,7 @@ export default function SubmitPage() {
 
           <div className="rules">
             <div>ความยาวสูงสุดต่อข้อความ<b>500 ตัวอักษร</b></div>
+            <div>บรรทัดว่าง<b style={{ color: blank ? "var(--red)" : undefined }}>{blank}</b></div>
             <div>เกินความยาว<b style={{ color: overLen ? "var(--red)" : undefined }}>{overLen}</b></div>
           </div>
 

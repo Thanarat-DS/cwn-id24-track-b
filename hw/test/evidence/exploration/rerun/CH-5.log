@@ -1,0 +1,40 @@
+
+### CH-5.1 staff2 เปิดรายการของ U1
+201
+$ playwright-cli fill [data-testid=login-username] staff2
+$ playwright-cli fill [data-testid=login-password] Hw-test-pass
+$ playwright-cli click [data-testid=login-submit]
+$ playwright-cli eval "() => 'เห็นข้อความลูกค้า=' + document.body.innerText.includes('secret address') + ' · ' + document.querySelector('strong')?.innerText"
+"เห็นข้อความลูกค้า=false · เปิดรายการนี้ไม่ได้ อาจไม่มีรายการนี้หรือเป็นของทีมอื่น"
+staff1 /api/items/12726/stream HTTP 200 เห็นข้อความ=1
+staff2 /api/items/12726/stream HTTP 404 เห็นข้อความ=0
+reviewer1 /api/items/12726/stream HTTP 200 เห็นข้อความ=1
+admin1 /api/items/12726/stream HTTP 403 เห็นข้อความ=0
+
+### CH-5.2 สตรีมโดยไม่ล็อกอิน และ cookie ที่แก้บทบาท
+ไม่ล็อกอิน HTTP 401
+cookie ที่แก้บทบาท HTTP 401
+
+### CH-5.3 เหตุผลเป็นช่องว่าง 12 ตัว
+$ playwright-cli fill [data-testid=login-username] reviewer1
+$ playwright-cli fill [data-testid=login-password] Hw-test-pass
+$ playwright-cli click [data-testid=login-submit]
+$ playwright-cli click [data-testid=override-open]
+$ playwright-cli select [data-testid=override-status] OK
+$ playwright-cli fill [data-testid=override-reason]             
+$ playwright-cli click [data-testid=override-submit]
+- Console: 1 errors, 0 warnings
+$ playwright-cli eval "() => [...document.querySelectorAll("[data-testid=submit-error],[data-testid=override-error]")].map(e=>e.innerText).join(" ") || "(ไม่มีข้อความผิดพลาด)""
+"เหตุผลต้องยาวอย่างน้อย 10 ตัวอักษร (G8)"
+$ playwright-cli eval "() => [...document.querySelectorAll("[data-testid=result-row]")].map(e=>[e.dataset.item,e.dataset.status,e.dataset.unit].join(" ")).join(" | ")"
+"1 WARN U1"
+
+### CH-5.4 รายงานของวันที่ไม่มีข้อมูล และชื่อไฟล์ CSV
+$ playwright-cli fill [data-testid=report-date] 2026-01-01
+$ playwright-cli eval "() => [...document.querySelectorAll("[data-testid=report-row]")].map(e=>JSON.stringify(e.dataset)).join(" | ")"
+"{\"testid\":\"report-row\",\"unit\":\"U1\",\"okRate\":\"NA\",\"alert\":\"none\",\"total\":\"0\",\"nOk\":\"0\",\"nWarn\":\"0\",\"nAlert\":\"0\",\"nInvalid\":\"0\",\"nError\":\"0\"} | {\"testid\":\"report-row\",\"unit\":\"U2\",\"okRate\":\"NA\",\"alert\":\"none\",\"total\":\"0\",\"nOk\":\"0\",\"nWarn\":\"0\",\"nAlert\":\"0\",\"nInvalid\":\"0\",\"nError\":\"0\"}"
+content-disposition: attachment; filename="supporttriage-report-2026-01-01.csv"
+Date: Sat, 19 Dec 2026 01:55:42 GMT
+date,unit,total,ok,warn,alert,invalid,error,ok_rate
+2026-01-01,U1,0,0,0,0,0,0,NA
+2026-01-01,U2,0,0,0,0,0,0,NA

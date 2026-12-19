@@ -1,0 +1,33 @@
+{
+ "caught": [
+  {
+   "rule": "G3 ชุดด่วนไม่เกิน 5",
+   "tc": [
+    "TC-G3-3"
+   ],
+   "expected": "ชุดด่วน 6 ข้อความถูกปฏิเสธ บันทึก 0 รายการ",
+   "symptom": "เพดานของชุดด่วนเลื่อนจาก 5 เป็นอย่างน้อย 6"
+  },
+  {
+   "rule": "R1 เรื่องเงิน",
+   "tc": [
+    "TC-R1-2",
+    "TC-R1-4",
+    "TC-R1-5"
+   ],
+   "expected": "`conf_pct` = 75 ได้ `ALERT` ทั้ง 3 หมวด",
+   "symptom": "เส้น `ALERT` ไม่รวมค่า 75"
+  },
+  {
+   "rule": "R3 คำตอบร่างสั้น",
+   "tc": [
+    "TC-R3-2",
+    "TC-G5-5"
+   ],
+   "expected": "`reply_len` = 20 ได้ `OK`",
+   "symptom": "เส้น `WARN` รวมค่า 20 เข้าไปด้วย TC-G5-5 ใช้คำตอบยาว 20 ตัวอักษรจึงไม่ผ่านตามไปด้วย จำนวนครั้งที่ลองถูกต้อง กติกา G5 จึงไม่ได้ผิด"
+  }
+ ],
+ "missed": [],
+ "notes": "- ใช้ชุดทดสอบเดียวกับ [TEST-PLAN.md](TEST-PLAN.md) ไม่มีข้อใดเขียนขึ้นเพื่อบั๊กชุดนี้ ค่าขอบมาจากตารางในโจทย์\n- เว้น TC-BUG, TC-ML, TC-SRV และ TC-SYS เพราะไม่ได้ทดสอบกติกาของเว็บ\n- รันกับ stack แยกอีกชุดที่เปิดด้วย [`e2e/docker-compose.bug.yml`](e2e/docker-compose.bug.yml)\n- ข้อจำกัด: Claude Code เคยเปิด `web/lib/rules.js` ของแทร็กนี้ขณะแก้โค้ดก่อนเขียนชุดทดสอบ ชุดทดสอบจึงยึดตารางค่าขอบของโจทย์ทุกข้อ และให้ผู้ตรวจต่างค่ายที่ไม่ได้เปิดไฟล์นั้นตรวจความครบถ้วนใน [PLAN-REVIEW.md](PLAN-REVIEW.md)\n\n```bash\ncd hw/test/e2e\nBASE_URL=http://127.0.0.1:3441 COMPOSE_PROJECT=bughuntb NGINX_LOG=/tmp/bughunt-b-logs/nginx_access.log EXPECT_BUG_MODE=1 \\\n  node run.mjs --only '^TC-(?!BUG|ML|SRV|SYS)' --out ../evidence/bughunt\n```"
+}

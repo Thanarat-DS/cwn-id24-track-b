@@ -1,0 +1,112 @@
+$ playwright-cli fill [data-testid=login-username] staff1
+$ playwright-cli fill [data-testid=login-password] Hw-test-pass
+$ playwright-cli click [data-testid=login-submit]
+
+### CH-1.1 อัปโหลดไฟล์ .txt แบบ CRLF 3 บรรทัด
+$ playwright-cli click .drop
+$ playwright-cli upload windows.txt
+$ playwright-cli click [data-testid=submit-send]
+11925 'where is my parcel' OK attempts 1 null
+11926 'i want to cancel my order' OK attempts 1 null
+11927 'helps' OK attempts 1 null
+
+### CH-1.2 ข้อความไทยปนอีโมจิ
+$ playwright-cli fill [data-testid=submit-text] พัสดุของฉันอยู่ไหน 📦🙏 ช่วยเช็กให้หน่อย
+$ playwright-cli click [data-testid=submit-send]
+11928 'พัสดุของฉันอยู่ไหน 📦🙏 ช่วยเช็กให้หน่อย' OK attempts 1 null
+
+### CH-1.3 HTML
+$ playwright-cli fill [data-testid=submit-text] <img src=x onerror="window.__xss=1"> where is my order
+$ playwright-cli click [data-testid=submit-send]
+$ playwright-cli eval "() => 'ถูกรัน=' + (window.__xss === 1) + ' แสดงเป็นตัวอักษร=' + document.body.innerText.includes('<img src=x')"
+"ถูกรัน=false แสดงเป็นตัวอักษร=true"
+$ playwright-cli eval "() => 'หน้ารายละเอียด ถูกรัน=' + (window.__xss === 1) + ' แสดงเป็นตัวอักษร=' + document.body.innerText.includes('<img src=x')"
+"หน้ารายละเอียด ถูกรัน=false แสดงเป็นตัวอักษร=true"
+
+### CH-1.4 วาง 31 บรรทัด ส่ง แล้วลบ 1 บรรทัดส่งใหม่
+$ playwright-cli fill [data-testid=submit-text] where is order 1
+where is order 2
+where is order 3
+where is order 4
+where is order 5
+where is order 6
+where is order 7
+where is order 8
+where is order 9
+where is order 10
+where is order 11
+where is order 12
+where is order 13
+where is order 14
+where is order 15
+where is order 16
+where is order 17
+where is order 18
+where is order 19
+where is order 20
+where is order 21
+where is order 22
+where is order 23
+where is order 24
+where is order 25
+where is order 26
+where is order 27
+where is order 28
+where is order 29
+where is order 30
+where is order 31
+$ playwright-cli click [data-testid=submit-send]
+- Console: 1 errors, 0 warnings
+$ playwright-cli eval "() => [...document.querySelectorAll("[data-testid=submit-error],[data-testid=override-error]")].map(e=>e.innerText).join(" ") || "(ไม่มีข้อความผิดพลาด)""
+"ขนาดชุดต้องอยู่ระหว่าง 1–30 รายการ (G1)"
+$ playwright-cli eval "() => "บรรทัดที่ยังอยู่ในช่อง " + document.querySelector("[data-testid=submit-text]").value.split("\n").length"
+"บรรทัดที่ยังอยู่ในช่อง 31"
+0 รายการ {}
+$ playwright-cli fill [data-testid=submit-text] where is order 1
+where is order 2
+where is order 3
+where is order 4
+where is order 5
+where is order 6
+where is order 7
+where is order 8
+where is order 9
+where is order 10
+where is order 11
+where is order 12
+where is order 13
+where is order 14
+where is order 15
+where is order 16
+where is order 17
+where is order 18
+where is order 19
+where is order 20
+where is order 21
+where is order 22
+where is order 23
+where is order 24
+where is order 25
+where is order 26
+where is order 27
+where is order 28
+where is order 29
+where is order 30
+$ playwright-cli click [data-testid=submit-send]
+- Console: 1 errors, 0 warnings
+30 รายการ {'QUEUED': 22, 'PROCESSING': 4, 'OK': 4}
+
+### CH-1.5 ข้อความ 500 ตัวอักษรที่มีส่วนนำ
+$ playwright-cli fill [data-testid=submit-text] [[ORDER:90:120]] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+$ playwright-cli eval "() => [...document.querySelectorAll("form *")].filter(e=>!e.children.length && /ยาว|เกิน|500/.test(e.textContent)).map(e=>e.textContent.trim()).join(" | ")"
+"500 ตัวอักษร | คำขอเร่งด่วน (VIP / การเงิน) · ไม่เกิน 5 ข้อความ"
+$ playwright-cli click [data-testid=submit-send]
+$ playwright-cli eval "() => [...document.querySelectorAll("[data-testid=submit-error],[data-testid=override-error]")].map(e=>e.innerText).join(" ") || "(ไม่มีข้อความผิดพลาด)""
+"(ไม่มีข้อความผิดพลาด)"
+1 รายการ {'OK': 1}
+
+### CH-1.6 ดับเบิลคลิกปุ่มส่ง
+$ playwright-cli fill [data-testid=submit-text] where is order 1
+where is order 2
+$ playwright-cli dblclick [data-testid=submit-send]
+2 รายการ {'OK': 2}
