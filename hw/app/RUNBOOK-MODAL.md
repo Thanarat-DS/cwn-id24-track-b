@@ -2,7 +2,7 @@
 
 สำหรับผู้รันจริงของ `hw-24b-hjtve1` (ผู้สอบ `24b`, nonce `hjtve19osqrc`, seed `3087661545`) ใช้ Modal app `hw-24b-hjtve1` และ GPU `L40S:2` (ค่าอยู่ที่ `ai/modal/common.py` ที่เดียว) ใน container เดียวต่อเนื่อง ขั้นนี้เช่า GPU จริงและมีค่าใช้จ่าย **ประมาณ $11.7 ต่อรอบ (เพดาน $13.5) ต้องขออนุมัติเจ้าของก่อนรันทุกครั้ง** · ผู้สอนอนุมัติให้ใช้ Modal แทน Vast.ai
 
-คำสั่งทั้งหมดรันจากโฟลเดอร์ `app/` ของแผนนี้ (`/workspace/plans/supporttriage/app`) บนเครื่องเรา ยกเว้นที่ระบุ
+คำสั่งทั้งหมดรันจากโฟลเดอร์ `app/` ของ repo (`/workspace/cwn-id24-track-b/hw/app`) บนเครื่องเรา ยกเว้นที่ระบุ
 
 ## 0. สิ่งที่ session ทำเองและลำดับ gate
 
@@ -20,7 +20,7 @@ session (`ai/modal/session.py`) ทำต่อเนื่อง: recorder → 
 ## 1. เตรียมครั้งเดียว
 
 ```bash
-cd /workspace/plans/supporttriage/app
+cd /workspace/cwn-id24-track-b/hw/app
 python3 -m pip install modal
 modal setup                       # ผูก CLI กับ workspace; สถานะเก็บโดย Modal CLI ไม่อยู่ใน repo
 modal app list
@@ -53,12 +53,16 @@ modal volume put hw-data /workspace/t0_kit/recorder.py /t0_kit/recorder.py
 
 (ถ้าอัปโหลดซ้ำ ต้องใช้โฟลเดอร์ที่มีไฟล์ `<id>.txt` จริง ซึ่งอยู่เฉพาะที่ผู้สอนแจก/บน volume · เครื่องเรามีแค่ `manifest.csv`)
 
-**Playwright storage state ของ modal.com** (ล็อกอินเองหนึ่งครั้ง เก็บนอก repo ที่ `/workspace/plans/supporttriage/secrets/modal_state.json` หรือกำหนด `MODAL_STATE`; ห้าม commit/ห้ามคัดลอกขึ้น Modal):
+ติดตั้งสคริปต์ของ dashboard:
 
 ```bash
 npm --prefix dashboard install && (cd dashboard && npx playwright install chromium)     # ใช้กับทุกสคริปต์ใน dashboard/ (GIF ต้องมี ffmpeg และ gifsicle ด้วย)
-mkdir -p ../secrets
-npx playwright codegen --save-storage=../secrets/modal_state.json https://modal.com/login
+```
+
+**Playwright storage state ของ modal.com** ล็อกอินเองหนึ่งครั้งบนเครื่องที่มีหน้าจอ (ใน container ไม่มี) แล้วปิดหน้าต่างเพื่อบันทึก จากนั้นคัดลอกไฟล์ไปไว้ที่ `/workspace/secrets/modal_state.json` ซึ่งอยู่นอก repo (หรือกำหนด `MODAL_STATE`) ห้าม commit และห้ามคัดลอกขึ้น Modal:
+
+```bash
+npx -y playwright codegen --channel=msedge --save-storage=modal_state.json https://modal.com/login   # รันนอก repo
 ```
 
 เตรียมเว็บบนเครื่องเรา (ปิดเว็บแทร็ก A ก่อน หรือใช้ `WEB_PORT` อื่น — ค่าเริ่มต้น 3430) และตรวจ ffmpeg สำหรับทำ GIF: `ffmpeg -version`

@@ -12,7 +12,7 @@
  *
  * Usage (from app/):
  *   NONCE=hjtve19osqrc node dashboard/record_modal_backcheck.mjs
- * Optional: MODAL_STATE (../secrets/modal_state.json, outside the repo), MODAL_USAGE_URL,
+ * Optional: MODAL_STATE (secrets/modal_state.json beside the repo, outside the repo), MODAL_USAGE_URL,
  *   MODAL_APPS_URL, OUT_MP4 (app/.evidence_tools/modal_backcheck.mp4), DWELL_MS (20000 per page).
  */
 import { chromium } from "playwright";
@@ -25,7 +25,7 @@ import { fileURLToPath } from "url";
 // Same locations as dashboard_server.mjs / capture_timelapse.mjs; every one can be overridden by its env var.
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TOOLS_DIR = path.join(APP_DIR, ".evidence_tools"); // gitignored; the video goes to evidence-live, not main
-const SECRETS_DIR = path.resolve(APP_DIR, "..", "secrets"); // Modal storage state stays OUTSIDE the repo
+const SECRETS_DIR = path.resolve(APP_DIR, "..", "..", "..", "secrets"); // Modal storage state stays OUTSIDE the repo
 
 if (process.argv.includes("--help") || process.argv.includes("-h")) {
   console.log("NONCE=hjtve19osqrc [MODAL_STATE=...] [OUT_MP4=...] node dashboard/record_modal_backcheck.mjs\n" +

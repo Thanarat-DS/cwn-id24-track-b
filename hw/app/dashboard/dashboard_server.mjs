@@ -28,7 +28,6 @@ const PORT = Number(process.env.DASHBOARD_PORT || 3499);
 const NONCE = process.env.NONCE || "hjtve19osqrc";
 const TAG = process.env.TAG || "hw-24b-hjtve1";
 const METRICS_URL = (process.env.METRICS_URL || "http://127.0.0.1:9000").replace(/\/$/, "");
-const SECRETS_DIR = path.resolve(REPO_ROOT, "..", "secrets");
 const MODAL_SHOT_PATH = process.env.MODAL_SHOT_PATH || path.join(TOOLS_DIR, "latest_modal.jpg");
 const EXPECTED_EVAL_TOTAL = Number(process.env.EVAL_TOTAL || 200);
 
