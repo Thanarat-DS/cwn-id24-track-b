@@ -6,7 +6,7 @@
 
 ## 0. สิ่งที่ session ทำเองและลำดับ gate
 
-session (`ai/modal/session.py`) ทำต่อเนื่อง: recorder → ดาวน์โหลดโมเดล + Dataset → M1 split → เทรน LoRA (`--max-minutes 52`) → เปิด vLLM 2 replica + NGINX (เฟส `eval`) → validation baseline/trained → `COMPARE.draft.md` → ชุดวัดผลลับ baseline/trained → เฟส `serve` **รอ gate 1** → load c1, c2, c3 → ทำ MP4 timelapse → **รอ gate 2** → failover (C4) → teardown
+session (`ai/modal/session.py`) ทำต่อเนื่อง: recorder → ดาวน์โหลดโมเดล + Dataset → M1 split → เทรน LoRA บน GPU 0 ใบเดียว (`--max-minutes 52`) → เปิด vLLM 2 replica + NGINX (เฟส `eval`) → validation baseline/trained → `COMPARE.draft.md` → ชุดวัดผลลับ baseline/trained → เฟส `serve` **รอ gate 1** → load c1, c2, c3 → ทำ MP4 timelapse → **รอ gate 2** → failover (C4) → teardown
 
 มี **2 gate เท่านั้น** และ `POST /advance` ไม่มี query ตัวไหนปล่อย gate ที่รออยู่ตอนนั้น (ตอบ 409 ถ้าไม่มี gate รอ):
 
@@ -16,6 +16,18 @@ session (`ai/modal/session.py`) ทำต่อเนื่อง: recorder → 
 | 2 `failover` | `C1, C2, C3 load measurements are complete. POST /advance…` | เตรียมหน้า `/telemetry` ให้พร้อมอัด | session ทำ C4 แล้ว teardown (หัวข้อ 6) |
 
 ไม่มี gate คั่นระหว่าง C3 กับ load: `gpu-load.gif` ต้องอัดระหว่างที่ load กำลังรันหลังปล่อย gate 1 (ไม่ต้องรอ gate เพิ่ม) · gate หมดเวลา → session เดินต่อเองและเริ่ม teardown
+
+### ถ้าขั้นใดล้ม เครื่องจะรอให้ซ่อม
+
+session ไม่ปิดเครื่องทันที แต่พิมพ์ `STAGE FAILED: <ขั้น>` พร้อมล็อก 40 บรรทัดท้าย แล้วรอที่ gate `repair <ขั้น>` ไม่เกิน 20 นาที
+
+1. อ่านสาเหตุ แล้วแก้ไฟล์ในเครื่องด้วย `modal container exec <container id> bash` (โค้ดที่ใช้ตอนวัดผลอยู่ใน `/tmp/supporttriage-runtime/ai/`) และแก้ไฟล์เดียวกันใน repo ด้วย
+2. ถ้าขั้นที่ล้มคือ `loadgen` ให้ลบบรรทัดของแบบนั้นออกจาก `loadgen_raw.jsonl` ก่อน เพราะสคริปต์เขียนต่อท้าย
+3. `POST /advance` เพื่อรันขั้นเดิมซ้ำ ลองได้รวม 3 ครั้ง
+
+ช่วงเทรนถือว่าค้างเมื่อล็อกไม่ขยับ 6 นาที · ล็อกทุกขั้นคัดลอกไปที่ volume `hw-results/hw-24b-hjtve1/logs` ตอนปิดเครื่อง
+
+เหตุผลที่เทรนใบเดียว: รอบ 19 ธ.ค. 14:30 ใช้ 2 ใบ (DDP) เทรนครบ 500 step แล้วทั้ง 2 process รอกันเอง 30 นาทีจนล้ม ใบเดียวใช้ batch รวมเท่าเดิม (8 × สะสม 4 = 32) และอยู่ในเพดาน 60 นาที
 
 ## 1. เตรียมครั้งเดียว
 
@@ -275,7 +287,7 @@ PY
 | เช่า/ลบเครื่องด้วยสกิล `vastai` | `modal run --detach ai/modal/session.py` / `modal app stop` | ห้าม deploy/serve |
 | 2× GPU ≥ 24 GB รุ่นเดียวกัน | `L40S:2` (48 GB ต่อใบ) | |
 | copy token บนเครื่องเช่า | Modal Secret `gh-evidence` (`GH_EVIDENCE_TOKEN`) | ห้ามเขียน token ในไฟล์ |
-| ตรวจ GPU ด้วย nvidia-smi | session เช็ก CUDA 2 ใบและ GPU ว่างก่อน train/serve | ล้มแล้วหยุดทั้งรอบ |
+| ตรวจ GPU ด้วย nvidia-smi | session เช็ก CUDA 2 ใบและ GPU ว่างก่อน train/serve | ล้มแล้วรอซ่อม 20 นาที (หัวข้อ 0) |
 
 ## 11. ห้ามทำ
 

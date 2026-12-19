@@ -80,7 +80,11 @@ SESSION_TIMEOUT_SECONDS = 6 * 60 * 60
 TEARDOWN_RESERVE_SECONDS = 10 * 60
 FAILOVER_RESERVE_SECONDS = 10 * 60
 LOAD_MODE_RESERVE_SECONDS = 20 * 60
+MAX_STAGE_ATTEMPTS = 3
+REPAIR_WAIT_SECONDS = 20 * 60
+STALL_SECONDS = 6 * 60
 _PIPELINE_DEADLINE: float | None = None
+_REPAIR_GATE: AdvanceGate | None = None
 _SESSION_LOG_DIR = Path("/root/hw/logs")
 
 
@@ -111,13 +115,51 @@ def _run_checked(
     return result
 
 
-def _run_logged(
+def _run_logged(label: str, command: list[str], *, reserve_after: float = 0, **options: Any) -> None:
+    """Run one stage. When it fails, keep the machine and wait for a repair instead of losing the rental:
+    fix the cause with `modal container exec`, then POST /advance to run the same stage again."""
+    for attempt in range(1, MAX_STAGE_ATTEMPTS + 1):
+        try:
+            return _run_once(label, command, reserve_after=reserve_after, **options)
+        except (RuntimeError, subprocess.TimeoutExpired) as exc:
+            if _REPAIR_GATE is None or attempt == MAX_STAGE_ATTEMPTS:
+                raise
+            log = (_SESSION_LOG_DIR / "pipeline.log").read_text(encoding="utf-8", errors="replace")
+            print(f"STAGE FAILED: {label} (attempt {attempt}): {type(exc).__name__}", flush=True)
+            print("\n".join(log.splitlines()[-40:]), flush=True)
+            latest = _PIPELINE_DEADLINE - TEARDOWN_RESERVE_SECONDS - reserve_after
+            _REPAIR_GATE.wait(f"repair {label}", min(time.monotonic() + REPAIR_WAIT_SECONDS, latest))
+
+
+def _wait_with_progress(process: subprocess.Popen[Any], timeout: float | None, progress: tuple[Path, ...]) -> int:
+    """Like process.wait(), but gives up when none of the progress files changes for STALL_SECONDS."""
+    started = time.monotonic()
+    seen: list[tuple[int, int] | None] = []
+    moved_at = started
+    while True:
+        try:
+            return process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            now = time.monotonic()
+            if timeout is not None and now - started >= timeout:
+                raise
+            if not progress:
+                continue
+            state = [(p.stat().st_size, p.stat().st_mtime_ns) if p.exists() else None for p in progress]
+            if state != seen:
+                seen, moved_at = state, now
+            elif now - moved_at >= STALL_SECONDS:
+                raise RuntimeError(f"no progress for {STALL_SECONDS} s") from None
+
+
+def _run_once(
     label: str,
     command: list[str],
     *,
     env: dict[str, str],
     timeout: float | None = None,
     reserve_after: float = 0,
+    progress: tuple[Path, ...] = (),
 ) -> None:
     """Run a pipeline command while preserving time for later stages and teardown."""
     log_path = _SESSION_LOG_DIR / "pipeline.log"
@@ -139,7 +181,7 @@ def _run_logged(
             start_new_session=True,
         )
         try:
-            code = process.wait(timeout=effective_timeout)
+            code = _wait_with_progress(process, effective_timeout, progress)
         except BaseException:
             try:
                 os.killpg(process.pid, signal.SIGTERM)
@@ -805,6 +847,9 @@ def _copy_results_to_volume() -> None:
             shutil.copytree(source, target, dirs_exist_ok=True)
         elif source.is_file():
             shutil.copy2(source, target)
+    # Stage logs stay outside results/, so a failed run can be explained after the machine is gone.
+    shutil.rmtree(result_volume_dir / "logs", ignore_errors=True)
+    shutil.copytree(_SESSION_LOG_DIR, result_volume_dir / "logs", ignore=shutil.ignore_patterns("run"))
     archive = TRAIN_DIR / "weights" / "adapter.tar.gz"
     if archive.is_file():
         shutil.copy2(archive, result_volume_dir / "adapter.tar.gz")
@@ -829,7 +874,7 @@ def _stop_recorder(process: subprocess.Popen[bytes] | None) -> None:
 @app.function(
     image=image,
     gpu=GPU,
-    cpu=8.0,  # two torchrun processes, then two vLLM servers: the Modal defaults are too small
+    cpu=8.0,  # one training process, then two vLLM servers: the Modal defaults are too small
     memory=65536,
     timeout=6 * 60 * 60,
     volumes={"/data": volume_data, "/vol/hw-results": volume_results},
@@ -837,7 +882,7 @@ def _stop_recorder(process: subprocess.Popen[bytes] | None) -> None:
 )
 def supporttriage_session() -> None:
     """Run the entire six-stage session in one Modal L40S x2 container."""
-    global _PIPELINE_DEADLINE, _SESSION_LOG_DIR
+    global _PIPELINE_DEADLINE, _REPAIR_GATE, _SESSION_LOG_DIR
     session_started = time.monotonic()
     _PIPELINE_DEADLINE = session_started + SESSION_TIMEOUT_SECONDS
     results_path = Path(RESULTS)
@@ -865,7 +910,7 @@ def supporttriage_session() -> None:
     git_env = _git_env(gh_token)
     recorder: subprocess.Popen[bytes] | None = None
     metrics_server: ThreadingHTTPServer | None = None
-    gate = AdvanceGate()
+    gate = _REPAIR_GATE = AdvanceGate()
     pipeline_status = PipelineStatus()
     control_token = secrets.token_urlsafe(32)
     api_key = secrets.token_urlsafe(32)
@@ -935,10 +980,7 @@ def supporttriage_session() -> None:
             _run_logged(
                 "train Qwen3-4B LoRA",
                 [
-                    "torchrun",
-                    "--standalone",
-                    "--nnodes=1",
-                    "--nproc_per_node=2",
+                    sys.executable,
                     str(ROOT / "ai" / "train" / "train_qwen.py"),
                     "--nonce",
                     NONCE,
@@ -959,7 +1001,7 @@ def supporttriage_session() -> None:
                     "--batch-size",
                     "8",
                     "--grad-accum",
-                    "2",
+                    "4",
                     "--lr",
                     "0.0002",
                     "--lora-rank",
@@ -969,8 +1011,9 @@ def supporttriage_session() -> None:
                     "--max-minutes",
                     "52",
                 ],
-                env=runtime_env,
+                env={**runtime_env, "CUDA_VISIBLE_DEVICES": "0"},
                 timeout=60 * 60,
+                progress=(TRAIN_DIR / "train-log.csv", TRAIN_DIR / "val-log.csv", TRAIN_DIR / "model-card.json"),
             )
             _assert_gpus_idle("after train")
 

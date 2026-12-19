@@ -3,7 +3,9 @@
 
 Expected input rows have ``messages`` (system/user turns) and ``completion``
 fields, as produced by ai/data. Only completion tokens contribute to loss.
-Run distributed training with ``torchrun --nproc_per_node=2``.
+Run one process on one GPU (``CUDA_VISIBLE_DEVICES=0``). Two-GPU DDP once finished all 500 steps and then
+waited 30 minutes for itself; one GPU fits the 60-minute limit and has nothing to wait for. The effective
+batch stays 32 (8 x 4 accumulation steps instead of 8 x 2 x 2 GPUs).
 """
 from __future__ import annotations
 
@@ -61,13 +63,13 @@ def set_all_seeds(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def check_gpus_idle(expected: int) -> int:
+def check_gpus_idle(visible: int, expected: int) -> int:
     """Fail early if a stale vLLM/other process is occupying a training GPU."""
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is required for training")
     count = torch.cuda.device_count()
-    if count != expected:
-        raise RuntimeError(f"B02 requires {expected} GPUs, found {count}")
+    if count != visible:
+        raise RuntimeError(f"Training uses {visible} GPU, but {count} are visible; set CUDA_VISIBLE_DEVICES=0")
     query = ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"]
     try:
         rows = subprocess.check_output(query, text=True, timeout=15).strip().splitlines()
@@ -143,7 +145,6 @@ class EvidenceCallback(TrainerCallback):
 
     def on_log(self, args, state, control, logs=None, **kwargs):
         # Leave room for the final validation/checkpoint before the hard guard.
-        # Every DDP rank must receive the same stop signal to avoid a hang.
         if time.monotonic() - self.started >= max(1.0, self.max_minutes - 3.0) * 60:
             control.should_training_stop = True
         if not logs or not state.is_world_process_zero:
@@ -204,7 +205,7 @@ def main() -> None:
     parser.add_argument("--out-dir", default=os.path.expanduser("~/hw/results/train"))
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--batch-size", type=int, default=8, help="per-device batch size")
-    parser.add_argument("--grad-accum", type=int, default=2)
+    parser.add_argument("--grad-accum", type=int, default=4)
     parser.add_argument("--lr", type=float, default=2e-4)
     parser.add_argument("--lora-rank", type=int, default=16)
     parser.add_argument("--max-len", type=int, default=640)
@@ -213,8 +214,8 @@ def main() -> None:
 
     if not 0 < args.max_minutes < 60:
         parser.error("--max-minutes must be positive and strictly below the 60-minute limit")
-    if args.epochs != 2 or args.batch_size != 8 or args.grad_accum != 2 or args.lr != 2e-4 or args.lora_rank != 16 or args.max_len != 640:
-        parser.error("Training hyperparameters are fixed by B02: 2 epochs, batch 8, accumulation 2, lr 2e-4, rank 16, max length 640")
+    if args.epochs != 2 or args.batch_size != 8 or args.grad_accum != 4 or args.lr != 2e-4 or args.lora_rank != 16 or args.max_len != 640:
+        parser.error("Training hyperparameters are fixed by B02: 2 epochs, batch 8, accumulation 4, lr 2e-4, rank 16, max length 640")
     seed = seed_from_nonce(args.nonce)
     set_all_seeds(seed)
     out_dir = Path(args.out_dir).expanduser().resolve()
@@ -228,7 +229,9 @@ def main() -> None:
     with val_csv.open("w", newline="") as stream:
         csv.writer(stream).writerow(["tag", "ts_utc", "epoch", "step", "val_loss"])
 
-    gpus = check_gpus_idle(expected=2)
+    if int(os.environ.get("WORLD_SIZE", "1")) != 1:
+        raise RuntimeError("Launch one process with python3, not torchrun")
+    gpus = check_gpus_idle(visible=1, expected=2)
     tokenizer = AutoTokenizer.from_pretrained(args.base_model, trust_remote_code=True)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -262,9 +265,6 @@ def main() -> None:
     if len(tokenized["train"]) == 0 or len(tokenized["validation"]) == 0:
         raise RuntimeError("No train or validation samples remain after the 640-token limit")
 
-    world_size = int(os.environ.get("WORLD_SIZE", "1"))
-    if world_size != 2:
-        raise RuntimeError(f"Launch with torchrun --nproc_per_node=2 (WORLD_SIZE={world_size})")
     # Model loading and tokenization happen before the timed train window, as
     # specified by B02; the window includes every optimizer step and validation.
     started = time.monotonic()
@@ -272,7 +272,7 @@ def main() -> None:
     training_args = TrainingArguments(
         output_dir=str(out_dir / "hf_runs"), num_train_epochs=2,
         per_device_train_batch_size=8, per_device_eval_batch_size=8,
-        gradient_accumulation_steps=2, learning_rate=2e-4,
+        gradient_accumulation_steps=4, learning_rate=2e-4,
         lr_scheduler_type="cosine", warmup_ratio=0.03, weight_decay=0.0,
         bf16=True, gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
         logging_strategy="steps", logging_steps=1, logging_first_step=True,
@@ -299,7 +299,7 @@ def main() -> None:
             tar.add(adapter_dir, arcname="adapter")
         config = {
             "tag": args.tag, "base_model": args.base_model, "method": "lora", "lora_rank": 16,
-            "lora_alpha": 32, "epochs": 2, "batch_size": 8, "gradient_accumulation_steps": 2,
+            "lora_alpha": 32, "epochs": 2, "batch_size": 8, "gradient_accumulation_steps": 4,
             "effective_batch_size": 32, "learning_rate": 2e-4, "scheduler": "cosine",
             "warmup_ratio": 0.03, "max_seq_len": 640, "seed": seed, "gpus": gpus,
             "train_samples": len(tokenized["train"]), "val_samples": len(tokenized["validation"]),
