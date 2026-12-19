@@ -82,11 +82,6 @@ export default function SubmitPage() {
       <form onSubmit={onSubmit} className="layout">
         <section className="tile">
           <div className="t-head">
-            <div className="ico">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2.4">
-                <path d="M4 6h16M4 12h16M4 18h10" />
-              </svg>
-            </div>
             <h3>ป้อนชุดข้อความ</h3>
             <span className="r">1 บรรทัด / รายการ</span>
           </div>
@@ -108,7 +103,6 @@ export default function SubmitPage() {
               onChange={(e) => { onTxtFiles(e.target.files); e.target.value = ""; }}
             />
             <div className="drop-in" style={{ gap: 6, padding: 12 }}>
-              <div className="plus" style={{ width: 34, height: 34, fontSize: 20 }}>+</div>
               <b style={{ fontSize: 14 }}>ลากไฟล์ .txt มาวาง หรือคลิกเพื่ออัปโหลด</b>
               <span>รองรับหลายไฟล์ .txt พร้อมกัน (1 บรรทัดต่อ 1 ข้อความ)</span>
             </div>
@@ -130,7 +124,7 @@ export default function SubmitPage() {
           )}
           <textarea
             data-testid="submit-text"
-            className="text-area-swiss"
+            className="text-area"
             value={text}
             onChange={(e) => { setError(""); setText(e.target.value); }}
             placeholder="พิมพ์หรือวางข้อความ 1 บรรทัดต่อ 1 รายการ (สูงสุด 30 บรรทัด)…"
@@ -139,14 +133,6 @@ export default function SubmitPage() {
 
         <section className="tile">
           <div className="t-head">
-            <div className="ico">
-              <svg viewBox="0 0 24 24" fill="#111">
-                <rect x="4" y="4" width="7" height="7" />
-                <rect x="13" y="4" width="7" height="7" />
-                <rect x="4" y="13" width="7" height="7" />
-                <rect x="13" y="13" width="7" height="7" fill="#ee3b3b" />
-              </svg>
-            </div>
             <h3>ชุดนี้</h3>
             <span className="r">{lim} max</span>
           </div>
@@ -174,7 +160,7 @@ export default function SubmitPage() {
                 type="checkbox"
                 checked={urgent}
                 onChange={(e) => setUrgent(e.target.checked)}
-                style={{ width: 18, height: 18, accentColor: "var(--red)", cursor: "pointer", flex: "none" }}
+                style={{ width: 18, height: 18, accentColor: "var(--accent)", cursor: "pointer", flex: "none" }}
               />
               <div>
                 <strong>งานด่วน (G3 · ลัดคิว 4:1)</strong>
@@ -186,7 +172,6 @@ export default function SubmitPage() {
 
           <button data-testid="submit-send" type="submit" className="go" disabled={sending || n === 0}>
             <span>{sending ? "กำลังส่ง…" : n > 0 ? `ส่งชุดข้อความ ${n} รายการ${urgent ? " · ด่วน" : ""}` : "กรอกข้อความก่อนส่ง"}</span>
-            <span className="arr">→</span>
           </button>
         </section>
       </form>

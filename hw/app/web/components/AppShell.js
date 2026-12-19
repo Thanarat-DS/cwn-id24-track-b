@@ -76,11 +76,7 @@ export default function AppShell({ children, requiredRoles, narrow = false }) {
     <>
       <nav className="nav">
         <Link href={user?.role === "admin" ? "/telemetry" : "/submit"} className="brand">
-          <div className="ico">
-            <svg viewBox="0 0 24 24" fill="#111">
-              <path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h2v-7H5v-1a7 7 0 0 1 14 0v1h-3v7h2a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9Z"/>
-            </svg>
-          </div>
+          <span className="logo">ST</span>
           SupportTriage
         </Link>
 
