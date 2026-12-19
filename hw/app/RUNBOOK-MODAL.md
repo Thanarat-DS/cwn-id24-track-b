@@ -225,13 +225,13 @@ date -u +%Y-%m-%dT%H:%M:%SZ | cat - ./modal_apps_empty.txt > ./tmp && mv ./tmp .
 
 ## 8. ค่าใช้จ่ายและวิดีโอย้อนตรวจ
 
-Modal Dashboard → Settings → Usage: เลือกช่วงเวลา run → export CSV เก็บต้นฉบับเป็น `evidence/live/modal_usage.csv` (usage อาจขึ้นช้า ถ้ายังไม่มีแถวของ run ให้รอแล้ว export ใหม่ ห้ามประมาณตัวเลข) · เขียน `results/cost.md` เป็นตารางตามที่ README กำหนด: `MODAL_TASK_ID` · ป้ายเครื่อง (app `hw-24b-hjtve1`) · GPU `L40S:2` · อัตราต่อชั่วโมงที่แสดงใน Usage · เวลาเริ่ม/จบ UTC (จาก `modal_instance_start/end.json`) · ค่า GPU · ค่า CPU/memory/volume · ค่ารับส่งข้อมูล (ถ้ามีรายการ) · **ยอดรวม USD 2–4 ตำแหน่ง** ต้องต่างจากแถวใน `modal_usage.csv` ไม่เกิน 1% (K12) · app/ container ที่เปิดไม่ขึ้นให้แยกแถว
+ดึงรายการค่าใช้จ่ายด้วย `modal billing report --for today -r h --show-resources --csv` แล้วเก็บหัวตารางกับแถวที่ `Object ID` เป็นแอปของ run นี้ลง `evidence/live/modal_usage.csv` (workspace ใช้ร่วมกับคนอื่น จึงไม่เก็บแถวของแอปอื่น · ตัวเลขชุดเดียวกับแท็บ Usage ของแอป) (usage อาจขึ้นช้า ถ้ายังไม่มีแถวของ run ให้รอแล้ว export ใหม่ ห้ามประมาณตัวเลข) · เขียน `results/cost.md` เป็นตารางตามที่ README กำหนด: `MODAL_TASK_ID` · ป้ายเครื่อง (app `hw-24b-hjtve1`) · GPU `L40S:2` · อัตราต่อชั่วโมงที่แสดงใน Usage · เวลาเริ่ม/จบ UTC (จาก `modal_instance_start/end.json`) · ค่า GPU · ค่า CPU/memory/volume · ค่ารับส่งข้อมูล (ถ้ามีรายการ) · **ยอดรวม USD 2–4 ตำแหน่ง** ต้องต่างจากแถวใน `modal_usage.csv` ไม่เกิน 1% (K12) · app/ container ที่เปิดไม่ขึ้นให้แยกแถว
 
 วิดีโอ backcheck ต่อเนื่อง ≤ 60 วินาที ภายใน 60 นาทีหลังหยุดแอป (Usage → Apps ว่าง, นาฬิกา UTC + nonce, เบลออีเมล/ยอด/key):
 
 ```bash
 node dashboard/record_modal_backcheck.mjs --help
-NONCE=hjtve19osqrc node dashboard/record_modal_backcheck.mjs          # ผล .evidence_tools/modal_backcheck.mp4
+MODAL_APP_ID=ap-... node dashboard/record_modal_backcheck.mjs          # ผล .evidence_tools/modal_backcheck.mp4
 cp .evidence_tools/modal_backcheck.mp4 evidence/live/modal_backcheck.mp4
 ```
 
@@ -267,7 +267,7 @@ PY
 | `vast_instance_start.json` | `evidence/live/modal_instance_start.json` | session เขียน (app, tag, nonce, instance_id, gpu, ts_utc) ก่อน recorder hash |
 | `vast_instance_end.json` | `evidence/live/modal_instance_end.json` | เขียนตอน teardown |
 | หน้า Instances / `instances_empty.txt` | หน้า Apps / `evidence/live/modal_apps_empty.txt` | จาก `modal app list` หลัง `modal app stop` + UTC บรรทัดแรก |
-| หน้า Billing / `vast_billing.csv` | หน้า Usage / `evidence/live/modal_usage.csv` | export จาก Usage; 1–24 ชม. หลังจบ ถ้ายังไม่ขึ้นแถว |
+| หน้า Billing / `vast_billing.csv` | หน้า Usage / `evidence/live/modal_usage.csv` | `modal billing report` เฉพาะแถวของแอป; ดึงซ้ำจนยอดนิ่ง |
 | `vast_backcheck.mp4` (`record_vast_backcheck.mjs`) | `evidence/live/modal_backcheck.mp4` (`record_modal_backcheck.mjs`) | Usage → Apps ว่าง, ≤ 60 วินาที, ภายใน 60 นาที |
 | `results/cost.md` อ้าง billing | `results/cost.md` อ้าง Modal Usage | ผิดไม่เกิน 1% (K12) |
 | `~/hw/PHASE` | `/root/hw/PHASE` (`PHASE_FILE`) | session เขียน |
