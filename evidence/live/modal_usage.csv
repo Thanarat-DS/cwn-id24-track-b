@@ -1,0 +1,9 @@
+Object ID,Description,Environment,Interval Start,Resource,Cost
+ap-bTBjNCT4E9gSZXPKfPIvwK,hw-24b-hjtve1,main,2026-12-19T09:00:00,CPU,0.25878357
+ap-bTBjNCT4E9gSZXPKfPIvwK,hw-24b-hjtve1,main,2026-12-19T09:00:00,L40S,2.72187793
+ap-bTBjNCT4E9gSZXPKfPIvwK,hw-24b-hjtve1,main,2026-12-19T09:00:00,Memory,0.35015113
+ap-bTBjNCT4E9gSZXPKfPIvwK,hw-24b-hjtve1,main,2026-12-19T09:00:00,Network Egress,0.00031557
+ap-bTBjNCT4E9gSZXPKfPIvwK,hw-24b-hjtve1,main,2026-12-19T10:00:00,CPU,0.35779833
+ap-bTBjNCT4E9gSZXPKfPIvwK,hw-24b-hjtve1,main,2026-12-19T10:00:00,L40S,3.76331225
+ap-bTBjNCT4E9gSZXPKfPIvwK,hw-24b-hjtve1,main,2026-12-19T10:00:00,Memory,0.48412459
+ap-bTBjNCT4E9gSZXPKfPIvwK,hw-24b-hjtve1,main,2026-12-19T10:00:00,Network Egress,0.00076228
