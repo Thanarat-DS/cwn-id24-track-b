@@ -121,81 +121,49 @@ PHASE=eval  METRICS_URL="$METRICS_URL" CONTROL_TOKEN="$CONTROL_TOKEN" STOP_WHEN_
 
 รอ log `Serving is ready for C1` (`phase=serve`) ก่อน
 
-### 4.1 ตั้ง `.env` ของเว็บ (บนเครื่องเรา)
+### 4.1 เปิดเว็บโหมด GPU (บนเครื่องเรา)
+
+ค่าที่ session พิมพ์เก็บในไฟล์นอก repo `/workspace/secrets/gpu-b.env` (สิทธิ์ 0600):
 
 ```bash
-cp .env.example .env     # ไฟล์ .env ห้าม commit
+umask 077; cat > /workspace/secrets/gpu-b.env <<ENV
+AI_MODE=gpu
+AI_BASE_URL=$AI_BASE_URL_GPU
+AI_API_KEY=$AI_API_KEY_GPU
+AI_MODEL=trained
+STUDENT_TAG=hw-24b-hjtve1
+VAST_INSTANCE_ID=$INSTANCE_ID
+GIT_COMMIT_SHORT=$(git -C /workspace/cwn-id24-track-b rev-parse --short HEAD 2>/dev/null || echo "$COMMIT")
+ENABLE_TEST_API=0
+BUG_MODE=0
+ENV
+GPU_WEB_PORT=3451 docker compose -p gpub -f docker-compose.yml -f docker-compose.gpu.yml \
+  --env-file /workspace/secrets/gpu-b.env up -d --build db web     # เว็บ + ฐานข้อมูลของตัวเอง ไม่ปนกับโหมดจำลอง
+curl -fsS http://127.0.0.1:3451/api/health
 ```
 
-แก้ค่าใน `.env` (ใช้ค่าที่ session พิมพ์; อย่าส่ง key ลงแชท/ภาพ):
-
-| ตัวแปร | ค่าในโหมด GPU | หมายเหตุ |
-|---|---|---|
-| `AI_MODE` | `gpu` | โหมดจำลอง = `mock` |
-| `AI_BASE_URL` | `https://<..>` (URL ของ forward 8080 **ไม่มี** `/v1/chat/completions`) | dispatcher ต่อ `/v1/chat/completions` เอง · เปลี่ยนทุก run |
-| `AI_API_KEY` | `<AI_API_KEY ที่ session พิมพ์>` | ส่งเป็น `Authorization: Bearer` |
-| `AI_MODEL` | `trained` | LoRA ที่เทรน (`baseline` = โมเดลตั้งต้น) |
-| `STUDENT_TAG` | `hw-24b-hjtve1` | แสดงใน build-stamp |
-| `VAST_INSTANCE_ID` | `MODAL_TASK_ID` ของ container (ดู `modal container list`; ต้องตรงกับ `instance_id` ใน `modal_instance_start.json`) | ชื่อตัวแปรเดิมของโค้ด แสดงเป็น `instance=` ใน build-stamp |
-| `GIT_COMMIT_SHORT` | `$(git rev-parse --short HEAD)` ของ checkout | build-stamp |
-| `WEB_PORT` | `3430` (ปิดเว็บแทร็ก A ก่อน หรือใช้พอร์ตอื่น) | พอร์ตบนเครื่องเรา |
-| `ENABLE_TEST_API` `TEST_KEY` `BUG_MODE` | ปล่อยตาม `.env.example` | |
+`VAST_INSTANCE_ID` คือ `MODAL_TASK_ID` ที่ session พิมพ์ (แสดงเป็น `instance=` ใน build-stamp) · ใช้ project ใหม่ที่ฐานข้อมูลว่าง เพื่อให้หน้าผลลัพธ์มีเฉพาะ 10 รายการของ C1
 
 ```bash
-docker compose up -d --build db web       # nginx/mock ที่ depends_on จะขึ้นด้วย แต่โหมด gpu ไม่เรียกใช้
-curl -fsS http://127.0.0.1:${WEB_PORT:-3430}/api/health
 # ตรวจว่าเว็บเรียก Modal ได้และ key ถูก (HTTP 200 หรือ 4xx ของ vLLM, ไม่ใช่ 401 จาก NGINX):
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST "$AI_BASE_URL_GPU/v1/chat/completions" \
   -H "Authorization: Bearer $AI_API_KEY_GPU" -H 'Content-Type: application/json' \
   -d '{"model":"trained","messages":[{"role":"user","content":"ping"}],"max_tokens":1}'
 ```
 
-### 4.2 ส่ง 10 รายการแรกของ `ORDER` ผ่านเว็บ
-
-`ORDER` = id ของ `manifest.csv` เรียงตาม `sha256("hjtve19osqrc:<id>")` (`nonce_order` ใน `ai/common/triage.py`) · ข้อความของชุดลับห้ามพิมพ์ออกจอ/ล็อก/history: สคริปต์ด้านล่างดึงเฉพาะ 10 ไฟล์ลงโฟลเดอร์ชั่วคราวสิทธิ์ 0700 ส่งเข้าเว็บแล้วลบทิ้ง และพิมพ์แค่ id/สถานะ (ข้อยกเว้นที่ README กำหนดไว้เฉพาะ C1 — ห้ามใช้กับรายการอื่น)
+### 4.2 ส่ง 10 รายการแรกของ `ORDER` และอัด `gpu-e2e.gif`
 
 ```bash
-umask 077; WORK=$(mktemp -d)
-modal volume get hw-data /hidden_eval_p05/manifest.csv "$WORK/manifest.csv"   # id,sha256 เท่านั้น
-IDS=$(python3 -I - "$WORK/manifest.csv" <<'PY'
-import csv, hashlib, sys
-rows = [r["id"] for r in csv.DictReader(open(sys.argv[1], encoding="utf-8"))]
-order = sorted(rows, key=lambda i: hashlib.sha256(f"hjtve19osqrc:{i}".encode()).hexdigest())
-print(" ".join(order[:10]))
-PY
-)
-echo "ORDER[:10] = $IDS"
-for id in $IDS; do modal volume get hw-data "/hidden_eval_p05/$id.txt" "$WORK/$id.txt" >/dev/null; done
-WEB=http://127.0.0.1:${WEB_PORT:-3430}
-python3 -I - "$WORK" "$WEB" $IDS <<'PY'
-import json, sys, urllib.request, http.cookiejar
-work, web, ids = sys.argv[1], sys.argv[2], sys.argv[3:]
-jar = http.cookiejar.CookieJar()
-op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-def post(path, body):
-    req = urllib.request.Request(web + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return op.open(req, timeout=60).status
-post("/api/auth/login", {"username": "staff1", "password": "Hw-test-pass"})
-texts = [open(f"{work}/{i}.txt", encoding="utf-8").read().strip() for i in ids]   # ไม่ print
-print("submit status:", post("/api/batches", {"texts": texts, "urgent": False}))
-PY
-rm -rf "$WORK"; unset WORK IDS
+BASE_URL=http://127.0.0.1:3451 node dashboard/run_c1.mjs --manifest /workspace/t0_kit/p05/hidden_eval/manifest.csv \
+  --e2e ../results/deploy/E2E.md --gif ../evidence/gif/gpu-e2e.gif
 ```
 
-(ถ้าข้อความใดเกิน 500 ตัวอักษร เว็บตอบ 400 ตามกติกา G2 — รายงานเจ้าของ ห้ามตัดข้อความเอง)
+สคริปต์ดึงเฉพาะ 10 รายการแรกของ `ORDER` ลงโฟลเดอร์ชั่วคราวสิทธิ์ 0700 (ลบเมื่อจบ) ส่งผ่านหน้า `/submit` รอจนได้สถานะครบ เปิด `/telemetry` ด้วย `admin1` แล้วเขียน GIF กับ `E2E.md` · เนื้อของชุดลับถูกเบลอ และถ้ายังอ่านได้บนหน้าใด สคริปต์จะหยุดโดยไม่สร้าง GIF · บรรทัดสุดท้ายต้องเป็น `C1 OK` · ฉาก `gpu-load` และ `gpu-failover` ใช้ `BASE_URL` เดียวกัน
 
-### 4.3 อัด `gpu-e2e.gif` และเก็บ `E2E.md`
+(ถ้าข้อความใดเกิน 500 ตัวอักษร เว็บตอบ 400 ตามกติกา G2 และสคริปต์หยุด — รายงานเจ้าของ ห้ามตัดข้อความเอง)
 
-1. เปิดเว็บด้วย Playwright (`recordVideo`) แล้วล็อกอิน `staff1` / `Hw-test-pass` ที่ `/results` → ดูการสตรีมคำตอบร่างของแต่ละรายการจนมีสถานะครบ 10 รายการ → ล็อกอิน `admin1` เปิด `/telemetry` ให้เห็น upstream ของ **ทั้ง 2 กลุ่ม GPU** สถานะ `up` · build-stamp ที่มุมล่างต้องเห็น tag `hw-24b-hjtve1`, `mode=gpu`, commit, `instance=<MODAL_TASK_ID>`, เวลา UTC · ห้ามให้ key/token ปรากฏบนภาพ
-2. แปลงเป็น GIF ตามเพดาน 10 fps · กว้าง 960 px · ≤ 3 MB · ≤ 20 วินาที (ตัดช่วงว่างก่อน):
+### 4.3 ปล่อย gate 1 หลังได้ `C1 OK`
 
-```bash
-ffmpeg -i gpu-e2e.webm -t 20 -vf "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" gpu-e2e.gif
-ls -l gpu-e2e.gif        # ต้อง ≤ 3 MB; ถ้าเกินลด fps/ความยาว
-```
-
-3. เขียน `results/deploy/E2E.md` (10 แถว: `id`, `request_id`, `x_upstream`, `status`) จาก `/api/results` ของเว็บ (login `reviewer1`) — เว็บบันทึก `request_id`/`upstream` ตามที่ NGINX ตอบกลับ ไม่สร้างเอง · ตรวจภายหลังว่าทุก `request_id` พบใน `results/serving/nginx_access.log` และมี upstream ทั้ง 2 พอร์ต (8001 / 8002)
-4. ปล่อย gate 1 หลังอัดเสร็จ:
 
 ```bash
 curl -fsS -X POST -H "X-Control-Token: $CONTROL_TOKEN" "$METRICS_URL/advance"     # {"advanced": true}
@@ -311,7 +279,7 @@ PY
 
 ## 11. ห้ามทำ
 
-- แก้ `/workspace/t0_kit/recorder.py` · เปิดอ่าน/ส่งออกข้อความชุดลับนอก Modal (ยกเว้น 10 รายการของ C1 ตามหัวข้อ 4.2 ที่ไม่พิมพ์ออกจอและลบหลังใช้) · ใช้แถว `i mod 10 = 9` ของ Dataset
+- แก้ `/workspace/t0_kit/recorder.py` · เปิดอ่าน/ส่งออกข้อความชุดลับนอก Modal (ยกเว้น 10 รายการของ C1 ตามหัวข้อ 4.2 ที่เบลอในภาพและลบหลังใช้) · ใช้แถว `i mod 10 = 9` ของ Dataset
 - push `evidence-live` จากเครื่องเรา · ใส่ token/key/รหัสผ่านใน repo, ล็อก, GIF, screenshot
 - `modal deploy` / `modal serve` · เริ่มซ้ำหรือรันหลาย session · หยุดแอปก่อน session จบ
 - เริ่มรันโดยไม่ได้รับอนุมัติค่าใช้จ่าย (~$11.7/รอบ · เพดาน $13.5)
